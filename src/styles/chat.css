@@ -247,6 +247,20 @@ body {
   border-end-end-radius: 8px;
 }
 
+.bb-ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The price never breaks in the middle */
+.bb-ask > :first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
 /* Long button words wrap instead of being cut */
 .astryx-button[data-size='lg'] {
   white-space: normal;

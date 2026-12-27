@@ -22,7 +22,7 @@ export type FlowEvent =
   | {type: 'choose'; buyer: Buyer['id']};
 
 /** One entry in the chat. The last one is the screen she is on. */
-export type Moment = {step: Step; buyer?: Buyer['id']};
+export type Moment = {step: Step; buyer?: Buyer['id']; /** She accepted the counter-offer */ isAccepted?: boolean};
 export type Flow = {
   moments: Moment[];
   hasTapped: boolean;
@@ -64,5 +64,8 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
   const step = next[now.step][event.type];
   if (!step) return flow;
   const buyer = event.type === 'choose' ? event.buyer : now.buyer;
-  return {...flow, moments: [...moments.filter(isMessage), {step, buyer}], wentBack: false};
+  const kept = moments
+    .filter(isMessage)
+    .map((moment) => (moment === now && event.type === 'offer' ? {...moment, isAccepted: true} : moment));
+  return {...flow, moments: [...kept, {step, buyer}], wentBack: false};
 }

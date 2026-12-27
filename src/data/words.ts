@@ -154,6 +154,17 @@ export const words = {
   },
 
   counter: {
+    asks: {hi: `खरीदार ₹${counter.buyerAsks} प्रति किलो देना चाहते हैं`, en: `The buyer asks for ₹${counter.buyerAsks} per kg`},
+    offered: {hi: `आपने ₹${counter.suggest} प्रति किलो का दाम रखा`, en: `You offered ₹${counter.suggest} per kg`},
+    suggest: {hi: `मेरी सलाह: ₹${counter.suggest} प्रति किलो`, en: `I suggest ₹${counter.suggest} per kg`},
+    why: {
+      hi: `आपका खर्च ₹${costs.totalPerKg} है, इसलिए ₹${counter.lowestSafe} से कम पर मत बेचिए।`,
+      en: `Your cost is ₹${costs.totalPerKg}, so your lowest safe price is ₹${counter.lowestSafe}.`,
+    },
+    offer: {hi: `₹${counter.suggest} का दाम दीजिए`, en: `Offer ₹${counter.suggest}`},
+    another: {hi: 'कोई और दाम बताइए', en: 'Say another price'},
+    onlyThis: {hi: `यह डेमो सिर्फ़ ₹${counter.suggest} जानता है`, en: `This demo only knows ₹${counter.suggest}`},
+    noThanks: {hi: 'नहीं, धन्यवाद', en: 'No, thank you'},
     say: {
       hi: `₹${counter.buyerAsks} पर आपको हर किलो पर ₹${-counter.resultPerKg} का नुकसान होगा। मेरी सलाह है ₹${counter.suggest}।`,
       en: `At ₹${counter.buyerAsks} you lose ₹${-counter.resultPerKg} on every kg. I suggest ₹${counter.suggest}.`,

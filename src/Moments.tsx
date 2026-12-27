@@ -1,5 +1,5 @@
 // What each moment of the chat looks like. Only the newest one has buttons.
-import type {ReactNode, Ref} from 'react';
+import {useState, type ReactNode, type Ref} from 'react';
 import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
@@ -7,10 +7,12 @@ import {Text} from '@astryxdesign/core/Text';
 import {words} from './data/words';
 import {Buyers} from './Buyers';
 import {CostCheck} from './CostCheck';
+import {CounterOffer} from './CounterOffer';
 import {story} from './data/story';
 import type {FlowEvent, Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
 import {ProductCard} from './ProductCard';
+import {speak} from './services/speak';
 import {Action, Note, Words} from './Words';
 
 type Props = {
@@ -30,6 +32,27 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
       <ChatMessageBubble width="100%">{children}</ChatMessageBubble>
       {buttons && <div className="bb-buttons">{buttons}</div>}
     </ChatMessage>
+  );
+}
+
+function CounterButtons({send}: Pick<Props, 'send'>) {
+  const [wantsAnother, setWantsAnother] = useState(false);
+  const {offer, another, onlyThis, noThanks} = words.counter;
+  return (
+    <>
+      <div role="status">{wantsAnother && <Words line={onlyThis} weight="semibold" />}</div>
+      <Action line={offer} variant="primary" onClick={() => send({type: 'offer'})} />
+      <div className="bb-pair">
+        <Action
+          line={another}
+          onClick={() => {
+            setWantsAnother(true);
+            speak(onlyThis.hi, 'hi');
+          }}
+        />
+        <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
+      </div>
+    </>
   );
 }
 
@@ -149,8 +172,8 @@ export function MomentView({moment, isNewest, send, onSpeak, onPlay, onOpenQuote
 
     case 'counter':
       return (
-        <Message>
-          <Words line={words.counter.say} size="lg" weight="semibold" />
+        <Message buttons={isNewest && <CounterButtons send={send} />}>
+          <CounterOffer isAccepted={moment.isAccepted} />
         </Message>
       );
 
