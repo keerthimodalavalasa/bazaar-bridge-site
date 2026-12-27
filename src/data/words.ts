@@ -24,6 +24,20 @@ const result = (perKg: number): Line =>
 
 export const words = {
   sampleData: 'Sample data',
+  about: 'About',
+
+  // The landing page is for judges and other visitors, so it is in English
+  landing: {
+    title: 'Speak once. Get a safe quote.',
+    sentence: "Bazaar Bridge turns a voice note into a quote that covers the seller's costs.",
+    tryDemo: 'Try the demo',
+    demoNote: 'Demo with sample data',
+    phone: 'A sample chat. Meena says what she makes, and the page tells her what she earns.',
+    voiceNote: {
+      hi: `मैं आम का अचार बनाती हूँ, हफ़्ते में ${seller.kgPerWeek} किलो, एक किलो ₹${seller.pricePerKg} का।`,
+      en: `I make mango pickle, ${seller.kgPerWeek} kg a week, ₹${seller.pricePerKg} per kg.`,
+    },
+  },
 
   mic: {
     hint: {hi: 'दबाइए और बोलिए', en: 'Tap and speak'},

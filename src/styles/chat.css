@@ -12,7 +12,16 @@ body {
 }
 
 .bb-top {
-  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 16px;
+}
+
+.bb-top a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
 }
 
 .bb-chat {

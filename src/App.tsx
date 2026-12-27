@@ -1,5 +1,6 @@
 import {lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState} from 'react';
 import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
+import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
@@ -17,6 +18,7 @@ const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.Qu
 
 function spokenLine({step, buyer}: Moment): Line | undefined {
   switch (step) {
+    case 'start':
     case 'readback':
     case 'unclear':
     case 'card':
@@ -31,7 +33,7 @@ function spokenLine({step, buyer}: Moment): Line | undefined {
   }
 }
 
-export function App() {
+export function App({speaksFirst}: {speaksFirst: boolean}) {
   const [flow, send] = useReducer(flowReducer, firstFlow);
   const voice = useVoiceNote((result) => send({type: result.status}));
   const micRef = useRef<HTMLButtonElement>(null);
@@ -51,10 +53,11 @@ export function App() {
   };
 
   useEffect(() => {
-    const line = flow.wentBack ? undefined : spokenLine(now);
+    const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
+    const line = isSilent ? undefined : spokenLine(now);
     if (line) speak(line.hi, 'hi');
     return stopSpeaking;
-  }, [now, flow.wentBack]);
+  }, [now, flow.wentBack, speaksFirst]);
 
   // Show the end of the chat. A message taller than the screen starts from its top.
   useEffect(() => {
@@ -146,6 +149,7 @@ export function App() {
     <main className={isFirstScreen ? 'bb-page bb-first' : 'bb-page'} ref={pageRef}>
       <div className="bb-top">
         <Text type="supporting">{words.sampleData}</Text>
+        <Link href="#">{words.about}</Link>
       </div>
       <ChatLayout className="bb-chat" scrollButton={null} composer={dock}>
         <ChatMessageList>

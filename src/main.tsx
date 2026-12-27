@@ -10,12 +10,12 @@ import './theme/bazaar.css';
 import './styles/motion.css';
 
 import {bazaarTheme} from './theme/bazaar.js';
-import {App} from './App';
+import {Root} from './Root';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Theme theme={bazaarTheme} mode="light">
-      <App />
+      <Root />
     </Theme>
   </StrictMode>,
 );

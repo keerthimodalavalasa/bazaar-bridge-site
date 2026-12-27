@@ -1,0 +1,60 @@
+/* The first screen: the words, then a phone cut off by the bottom edge */
+.bb-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  block-size: 100svh;
+  min-block-size: 560px;
+  padding: 32px 16px 0;
+  overflow: hidden;
+}
+
+.bb-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 480px;
+}
+
+.bb-phone {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+  inline-size: min(300px, 100%);
+  block-size: 600px;
+  padding: 32px 12px;
+  border: 8px solid var(--color-text-primary);
+  border-radius: 40px;
+  background: var(--color-background-body);
+}
+
+.bb-phone .astryx-chat-message-bubble[data-sender='user'] {
+  background: var(--color-background-muted);
+}
+
+@media (min-width: 900px) {
+  .bb-hero {
+    display: grid;
+    grid-template: 100% / 1fr 1fr;
+    align-items: center;
+    max-inline-size: 1080px;
+    margin-inline: auto;
+    padding: 0 32px;
+  }
+
+  .bb-hero > .bb-phone {
+    align-self: start;
+    justify-self: center;
+    inline-size: 340px;
+    block-size: 760px;
+    margin-block-start: 16svh;
+  }
+
+  .bb-pitch > a {
+    align-self: start;
+    padding-inline: 32px;
+  }
+}
