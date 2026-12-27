@@ -1,8 +1,9 @@
-import {useEffect, useReducer, useRef} from 'react';
+import {lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState} from 'react';
 import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
 import {Text} from '@astryxdesign/core/Text';
+import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
-import {firstFlow, flowReducer, type Moment} from './flow';
+import {firstFlow, flowReducer, isMessage, type Moment} from './flow';
 import {Mic} from './Mic';
 import {MomentView} from './Moments';
 import {speak, stop as stopSpeaking} from './services/speak';
@@ -11,14 +12,20 @@ import {useVoiceNote} from './useVoiceNote';
 import {Action, Note, Words} from './Words';
 import './styles/chat.css';
 
-function spokenLine({step}: Moment): Line | undefined {
+const loadQuoteSheet = () => import('./QuoteSheet');
+const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
+
+function spokenLine({step, buyer}: Moment): Line | undefined {
   switch (step) {
     case 'readback':
     case 'unclear':
     case 'card':
     case 'buyers':
     case 'cost':
+    case 'done':
       return words[step].say;
+    case 'quote':
+      return words.quote.say(findBuyer(buyer).kgPerWeek);
   }
 }
 
@@ -29,8 +36,9 @@ export function App() {
   const newestRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
 
-  const newest = flow.moments.length - 1;
-  const now = flow.moments[newest];
+  const now = flow.moments[flow.moments.length - 1];
+  // The cost check stays the newest message while its quote is open
+  const newest = now.step === 'listening' ? -1 : flow.moments.findLastIndex(isMessage);
   const isListening = now.step === 'listening';
   const isRefused = voice.phase === 'refused';
   const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
@@ -41,17 +49,18 @@ export function App() {
   };
 
   useEffect(() => {
-    const line = spokenLine(now);
+    const line = flow.wentBack ? undefined : spokenLine(now);
     if (line) speak(line.hi, 'hi');
     return stopSpeaking;
-  }, [now]);
+  }, [now, flow.wentBack]);
 
   // Show the end of the chat. A message taller than the screen starts from its top.
   useEffect(() => {
     const chat = pageRef.current!.querySelector('.bb-chat')!;
     const message = newestRef.current;
     chat.scrollTop = chat.scrollHeight;
-    const room = chat.clientHeight - chat.lastElementChild!.clientHeight;
+    // Astryx leaves 40px free above the microphone
+    const room = chat.clientHeight - chat.lastElementChild!.clientHeight - 40;
     if (!message || message.offsetHeight <= room) return;
     // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
     chat.dispatchEvent(new Event('scroll'));
@@ -65,6 +74,27 @@ export function App() {
     const next = isFirstScreen ? micRef.current : (newestRef.current ?? micRef.current);
     next?.focus({preventScroll: true});
   }, [now, flow.hasTapped, isFirstScreen]);
+
+  const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
+  const openQuote = async () => {
+    try {
+      await loadQuoteSheet();
+      setQuoteStatus('ready');
+      send({type: 'makeQuote'});
+    } catch {
+      setQuoteStatus('failed');
+    }
+  };
+  // After the sheet closes, the keyboard goes on from its button, or from what replaced it
+  const quoteButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useMemo(
+    () => ({
+      get current() {
+        return quoteButtonRef.current ?? newestRef.current ?? micRef.current;
+      },
+    }),
+    [],
+  );
 
   const startSpeaking = () => {
     send({type: 'listen'});
@@ -118,7 +148,7 @@ export function App() {
       <ChatLayout className="bb-chat" scrollButton={null} composer={dock}>
         <ChatMessageList>
           {flow.moments.map((moment, i) =>
-            moment.step === 'listening' ? null : (
+            !isMessage(moment) ? null : (
               <div
                 key={`${i}-${moment.step}`}
                 // The three buyers arrive one by one, so their message doesn't fade in as a whole
@@ -131,6 +161,9 @@ export function App() {
                   send={send}
                   onSpeak={startSpeaking}
                   onPlay={play}
+                  onOpenQuote={openQuote}
+                  quoteFailed={quoteStatus === 'failed'}
+                  quoteButtonRef={quoteButtonRef}
                 />
               </div>
             ),
@@ -149,6 +182,19 @@ export function App() {
           )}
         </ChatMessageList>
       </ChatLayout>
+      {quoteStatus === 'ready' && (
+        <Suspense fallback={null}>
+          <QuoteSheet
+            isOpen={now.step === 'quote'}
+            buyer={findBuyer(now.buyer)}
+            returnFocusRef={returnFocusRef}
+            onListen={play}
+            onSend={() => send({type: 'send'})}
+            onChange={startSpeaking}
+            onClose={() => send({type: 'back'})}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

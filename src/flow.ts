@@ -23,9 +23,17 @@ export type FlowEvent =
 
 /** One entry in the chat. The last one is the screen she is on. */
 export type Moment = {step: Step; buyer?: Buyer['id']};
-export type Flow = {moments: Moment[]; hasTapped: boolean};
+export type Flow = {
+  moments: Moment[];
+  hasTapped: boolean;
+  /** She came back to a message she already heard, so it isn't read aloud again */
+  wentBack: boolean;
+};
 
-export const firstFlow: Flow = {moments: [{step: 'start'}], hasTapped: false};
+export const firstFlow: Flow = {moments: [{step: 'start'}], hasTapped: false, wentBack: false};
+
+/** Listening and the quote sheet sit on top of the chat. They don't stay in it as messages. */
+export const isMessage = ({step}: Moment) => step !== 'listening' && step !== 'quote';
 
 const next: Record<Step, Partial<Record<FlowEvent['type'], Step>>> = {
   start: {unclear: 'unclear'},
@@ -47,17 +55,14 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
 
   if (event.type === 'listen') {
     if (now.step === 'listening') return flow;
-    return {moments: [...moments, {step: 'listening', buyer: now.buyer}], hasTapped: true};
+    return {moments: [...moments.filter(isMessage), {step: 'listening', buyer: now.buyer}], hasTapped: true, wentBack: false};
   }
   if (event.type === 'back') {
-    const canGoBack = now.step === 'listening' || now.step === 'quote';
-    return canGoBack ? {...flow, moments: moments.slice(0, -1)} : flow;
+    return isMessage(now) ? flow : {...flow, moments: moments.slice(0, -1), wentBack: true};
   }
 
   const step = next[now.step][event.type];
   if (!step) return flow;
   const buyer = event.type === 'choose' ? event.buyer : now.buyer;
-  // Listening is a moment, not a message, so it doesn't stay in the chat.
-  const kept = now.step === 'listening' ? moments.slice(0, -1) : moments;
-  return {...flow, moments: [...kept, {step, buyer}]};
+  return {...flow, moments: [...moments.filter(isMessage), {step, buyer}], wentBack: false};
 }

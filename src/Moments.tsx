@@ -1,10 +1,13 @@
 // What each moment of the chat looks like. Only the newest one has buttons.
-import type {ReactNode} from 'react';
+import type {ReactNode, Ref} from 'react';
 import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
 import {words} from './data/words';
 import {Buyers} from './Buyers';
+import {CostCheck} from './CostCheck';
+import {story} from './data/story';
 import type {FlowEvent, Moment} from './flow';
 import {ProductCard} from './ProductCard';
 import {Action, Note, Words} from './Words';
@@ -15,6 +18,9 @@ type Props = {
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
+  onOpenQuote: () => Promise<void>;
+  quoteFailed: boolean;
+  quoteButtonRef: Ref<HTMLButtonElement>;
 };
 
 function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}) {
@@ -26,7 +32,7 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
   );
 }
 
-export function MomentView({moment, isNewest, send, onSpeak, onPlay}: Props) {
+export function MomentView({moment, isNewest, send, onSpeak, onPlay, onOpenQuote, quoteFailed, quoteButtonRef}: Props) {
   switch (moment.step) {
     case 'start':
       return (
@@ -95,8 +101,28 @@ export function MomentView({moment, isNewest, send, onSpeak, onPlay}: Props) {
 
     case 'cost':
       return (
+        <Message
+          buttons={
+            isNewest && (
+              <>
+                <Action line={words.cost.makeQuote} variant="primary" clickAction={onOpenQuote} ref={quoteButtonRef} />
+                {quoteFailed && (
+                  <div className="bb-loss" role="alert">
+                    <Icon icon="warning" size="lg" />
+                    <Words line={words.quote.noInternet} weight="semibold" />
+                  </div>
+                )}
+              </>
+            )
+          }>
+          <CostCheck price={story.seller.pricePerKg} result={story.costs.profitPerKg} />
+        </Message>
+      );
+
+    case 'done':
+      return (
         <Message>
-          <Words line={words.cost.say} size="lg" weight="semibold" />
+          <Words line={words.done.show} size="lg" weight="semibold" />
         </Message>
       );
 

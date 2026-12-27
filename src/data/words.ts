@@ -16,6 +16,12 @@ const buyersInHindi: Record<Buyer['id'], {name: string; reason: string}> = {
   hotel: {name: 'छोटा होटल', reason: 'सबसे ज़्यादा दाम, पर थोड़ा दूर'},
 };
 
+/** What she earns or loses on one kg, in words */
+const result = (perKg: number): Line =>
+  perKg < 0
+    ? {hi: `हर किलो पर ₹${-perKg} का नुकसान होगा।`, en: `You would lose ₹${-perKg} on every kg.`}
+    : {hi: `आप हर किलो पर ₹${perKg} कमाती हैं।`, en: `You earn ₹${perKg} on every kg.`};
+
 export const words = {
   sampleData: 'Sample data',
 
@@ -86,15 +92,37 @@ export const words = {
   },
 
   cost: {
-    say: {hi: `आप हर किलो पर ₹${costs.profitPerKg} कमाती हैं।`, en: `You earn ₹${costs.profitPerKg} on every kg.`},
+    say: result(costs.profitPerKg),
+    result,
+    title: {hi: 'एक किलो का हिसाब', en: 'For one kg'},
+    make: {hi: 'बनाने का खर्च', en: 'Making'},
+    deliver: {hi: 'पहुँचाने का खर्च', en: 'Delivery'},
+    total: {hi: 'कुल खर्च', en: 'Total cost'},
+    price: {hi: 'आपका दाम', en: 'Your price'},
+    makeQuote: {hi: 'कोटेशन बनाइए', en: 'Make the quote'},
   },
 
   quote: {
-    // The buyer reads this one, so it is only in the buyer's language.
-    forBuyer: (kgPerWeek: number) =>
-      `${seller.name} offers ${kgPerWeek} kg of ${seller.product.toLowerCase()} a week at ₹${seller.pricePerKg} per kg.`,
+    // The buyer reads this part, so it is only in the buyer's language.
+    forBuyer: (buyer: Buyer) => ({
+      title: `Quote for ${buyer.name}`,
+      rows: [
+        ['From', seller.name],
+        ['Product', seller.product],
+        ['Quantity', `${buyer.kgPerWeek} kg a week`],
+      ],
+      price: ['Price', `₹${seller.pricePerKg} per kg`],
+    }),
+    listen: {hi: 'सुनिए', en: 'Listen'},
+    send: {hi: 'खरीदार को भेजिए', en: 'Send to buyer'},
+    change: {hi: 'कुछ बदलिए', en: 'Change something'},
+    close: {hi: 'बंद करें', en: 'Close'},
+    noInternet: {
+      hi: 'इंटरनेट नहीं है। नेटवर्क देखकर फिर से दबाइए।',
+      en: 'No internet. Check your network and tap again.',
+    },
     say: (kgPerWeek: number): Line => ({
-      hi: `मैं हफ़्ते में ${kgPerWeek} किलो, ₹${seller.pricePerKg} किलो के दाम पर देने की बात लिखूँगी। क्या भेज दूँ?`,
+      hi: `मैं लिखूँगी: हफ़्ते में ${kgPerWeek} किलो, एक किलो ₹${seller.pricePerKg} का। क्या भेज दूँ?`,
       en: `I will offer ${kgPerWeek} kg a week at ₹${seller.pricePerKg}. Shall I send it?`,
     }),
   },

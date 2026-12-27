@@ -89,6 +89,10 @@ body {
   }
 }
 
+.bb-moment {
+  scroll-margin-block-start: 8px;
+}
+
 .bb-moment:focus {
   outline: none;
 }
@@ -153,6 +157,58 @@ body {
 
 .bb-pays {
   text-align: end;
+}
+
+.bb-sums {
+  margin-block: 4px;
+}
+
+.bb-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 2px;
+}
+
+.bb-sum + .bb-sum {
+  border-block-start: 1px solid var(--color-background-muted);
+}
+
+.bb-sum dd {
+  margin: 0;
+  text-align: end;
+}
+
+.bb-result,
+.bb-loss {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-background-muted);
+}
+
+/* Red is only for a price that loses money, or an error */
+.bb-loss {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-text-error);
+  background: var(--color-error-muted);
+}
+
+.bb-loss .astryx-text {
+  color: inherit;
+}
+
+.bb-quote {
+  max-inline-size: 480px;
+  margin-inline: auto;
+}
+
+.bb-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 /* Long button words wrap instead of being cut */

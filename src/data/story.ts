@@ -30,3 +30,5 @@ export const story = {
 } as const;
 
 export type Buyer = (typeof story.buyers)[number];
+
+export const findBuyer = (id?: Buyer['id']): Buyer => story.buyers.find((buyer) => buyer.id === id) ?? story.buyers[0];
