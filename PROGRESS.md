@@ -9,3 +9,6 @@ One line for each finished step: the step, the date, and anything left open.
 - Step 5, cost check and quote: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
 - Step 6, group order: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
 - Step 7, counter-offer: 2026-12-27. Keerthi asked to go on without an ok after each step, so she has not looked at steps 7 to 9 yet. Open: Hindi words need a check.
+- Step 8, landing page, parts 1 and 2: 2026-12-27.
+- Step 9, final check: 2026-12-27. All automatic checks pass. Open, needs people: the whole story three times in a row, a Hindi speaker reads src/data/words.ts, a real microphone, a real phone and a screen reader.
+- Step 10, push to GitHub: not pushed yet. Needs the repository address and a clear yes.

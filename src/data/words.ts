@@ -37,6 +37,33 @@ export const words = {
       hi: `मैं आम का अचार बनाती हूँ, हफ़्ते में ${seller.kgPerWeek} किलो, एक किलो ₹${seller.pricePerKg} का।`,
       en: `I make mango pickle, ${seller.kgPerWeek} kg a week, ₹${seller.pricePerKg} per kg.`,
     },
+    name: 'Bazaar Bridge',
+    menu: 'Menu',
+    how: {title: 'How it works', speak: 'Speak once', check: 'Check the cost', quote: 'Get the quote'},
+    sum: `₹${seller.pricePerKg} - ₹${costs.totalPerKg} = ₹${costs.profitPerKg}`,
+    no: {
+      title: 'It says no to a bad price',
+      bad: {price: `At ₹${counter.buyerAsks}`, result: `she loses ₹${-counter.resultPerKg} on every kg.`},
+      good: {price: `At ₹${counter.suggest}`, result: `she earns ₹${counter.earnAtSuggested} on every kg.`},
+    },
+    real: {
+      title: 'What is real',
+      parts: [
+        {
+          title: 'Sample data today',
+          text: 'Meena, the buyers and all the prices are made up. Every voice note gives the same sample, and nothing is sent to anyone.',
+        },
+        {
+          title: 'AI, in our design',
+          text: 'Turning speech into text and back, picking out the product, quantity and price, comparing products, and writing the words of the quote. This is not connected yet.',
+        },
+        {
+          title: 'Plain code, in our design',
+          text: 'Scoring buyers, and working out the cost, the profit, the lowest safe price and the group split. A language model can get a sum wrong, and she would pay for it. This is not connected yet either.',
+        },
+      ],
+      team: 'Made by team Duthi for the GHCI 27 hackathon.',
+    },
   },
 
   mic: {

@@ -1,11 +1,128 @@
+/* The bar keeps its place on the page. Its panel grows down over the page when the menu opens. */
+.bb-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: 56px;
+}
+
+.bb-bar-panel {
+  position: absolute;
+  inset-inline: 0;
+  padding-inline: 16px;
+  background: var(--color-background-body);
+  border-block-end: 1px solid var(--color-background-muted);
+}
+
+.bb-bar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-block-size: 56px;
+}
+
+.bb-bar nav:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: 8px;
+}
+
+.bb-bar nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+}
+
+.bb-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  max-inline-size: 1080px;
+  margin-inline: auto;
+  padding: 64px 16px;
+}
+
+.bb-landing section[id] {
+  scroll-margin-block-start: 56px;
+}
+
+/* Lines stay short enough to read on a laptop */
+.bb-section p {
+  max-inline-size: 640px;
+}
+
+/* Thin lines between the three steps, not boxes */
+.bb-steps {
+  display: grid;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-steps > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-block: 32px;
+}
+
+.bb-steps > li + li {
+  border-block-start: 1px solid var(--color-text-secondary);
+}
+
+.bb-steps .bb-phone {
+  align-items: stretch;
+  justify-content: space-between;
+  inline-size: 240px;
+  block-size: 320px;
+  padding: 24px 8px;
+}
+
+.bb-steps .bb-mic {
+  align-self: center;
+}
+
+/* The one part that moves with the scroll. It widens once as it enters. */
+.bb-no {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.bb-no p {
+  margin: 0;
+  color: inherit;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-no {
+      animation: bb-widen linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes bb-widen {
+  from {
+    clip-path: inset(0 16px round 24px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 /* The first screen: the words, then a phone cut off by the bottom edge */
 .bb-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  block-size: 100svh;
-  min-block-size: 560px;
+  block-size: calc(100svh - 56px);
+  min-block-size: 504px;
   padding: 32px 16px 0;
   overflow: hidden;
 }
@@ -36,6 +153,20 @@
 }
 
 @media (min-width: 900px) {
+  .bb-bar-panel,
+  .bb-section {
+    padding-inline: 32px;
+  }
+
+  .bb-steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .bb-steps > li + li {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--color-text-secondary);
+  }
+
   .bb-hero {
     display: grid;
     grid-template: 100% / 1fr 1fr;

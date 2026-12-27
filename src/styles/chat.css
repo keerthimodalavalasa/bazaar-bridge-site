@@ -154,14 +154,21 @@ body {
   inline-size: 100%;
 }
 
+/* Room for the microphone below, when this row is scrolled into view */
+.bb-last-row {
+  scroll-margin-block-end: 140px;
+}
+
+/* With very large text the price moves under the name */
 .bb-buyer {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 4px 12px;
 }
 
 .bb-wide {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
 .bb-pays {

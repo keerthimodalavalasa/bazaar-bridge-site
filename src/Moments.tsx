@@ -1,5 +1,5 @@
 // What each moment of the chat looks like. Only the newest one has buttons.
-import {useState, type ReactNode, type Ref} from 'react';
+import {useEffect, useRef, useState, type ReactNode, type Ref} from 'react';
 import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
@@ -37,12 +37,19 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
 
 function CounterButtons({send}: Pick<Props, 'send'>) {
   const [wantsAnother, setWantsAnother] = useState(false);
+  const lastRow = useRef<HTMLDivElement>(null);
   const {offer, another, onlyThis, noThanks} = words.counter;
+
+  // The new line pushes the buttons down, so keep them in view
+  useEffect(() => {
+    if (wantsAnother) lastRow.current?.scrollIntoView({block: 'nearest'});
+  }, [wantsAnother]);
+
   return (
     <>
       <div role="status">{wantsAnother && <Words line={onlyThis} weight="semibold" />}</div>
       <Action line={offer} variant="primary" onClick={() => send({type: 'offer'})} />
-      <div className="bb-pair">
+      <div className="bb-pair bb-last-row" ref={lastRow}>
         <Action
           line={another}
           onClick={() => {
