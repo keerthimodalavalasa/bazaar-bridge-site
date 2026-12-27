@@ -77,13 +77,16 @@ export function useVoiceNote(onResult: (result: VoiceResult) => void) {
   useEffect(() => {
     if (!recording) return;
     let room = Infinity; // how loud the room is when nobody speaks
+    let voice = 0; // how loud she is when she speaks
     let spokenTicks = 0;
     let lastSpoke = 0;
     const timer = setInterval(() => {
       const loudness = recording.loudness();
       room = Math.min(loudness, room * 1.02);
+      voice = Math.max(loudness, voice * 0.99);
       const now = performance.now();
-      if (loudness > Math.max(0.01, room * 3)) {
+      // Quieter than a quarter of her voice is a fan, a TV or other people, not her
+      if (loudness > Math.max(0.003, room * 3, voice * 0.25)) {
         spokenTicks += 1;
         lastSpoke = now;
       }

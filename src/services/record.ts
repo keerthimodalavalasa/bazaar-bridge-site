@@ -9,7 +9,8 @@ export type Recording = {
 };
 
 export async function startRecording(): Promise<Recording> {
-  const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  // Without automatic gain, sounds far away stay quieter than her voice
+  const stream = await navigator.mediaDevices.getUserMedia({audio: {autoGainControl: false}});
   const recorder = new MediaRecorder(stream);
   recorder.start();
 
