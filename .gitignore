@@ -1,0 +1,18 @@
+node_modules
+dist
+*.local
+*.log
+.DS_Store
+.vscode
+.idea
+
+# Secrets never go in Git
+.env
+.env.*
+
+# The team's own notes, and other people's design skills, stay on this computer
+BAZAAR-BRIDGE-GUIDE*.md
+setup.mjs
+.agents
+.claude
+skills-lock.json

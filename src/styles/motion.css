@@ -1,0 +1,79 @@
+/* Shared motion values. Use these names instead of new numbers.
+   Curves follow the emil-design-eng skill (MIT, Emil Kowalski). */
+:root {
+  --bb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bb-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --bb-press: 140ms;
+  --bb-enter: 240ms;
+  --bb-exit: 160ms;
+
+  /* Haldi yellow is for the microphone and nothing else */
+  --bb-mic: #f2b01e;
+  --bb-mic-ink: #17231c;
+  --bb-mic-size: 80px;
+}
+
+/* A new message, card or price arriving in the chat */
+.bb-enter {
+  transition:
+    opacity var(--bb-enter) var(--bb-ease-out),
+    transform var(--bb-enter) var(--bb-ease-out);
+}
+
+@starting-style {
+  .bb-enter {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Three buyers arrive one after another. The gaps get shorter, so it feels natural. */
+.bb-buyers > :nth-child(2) {
+  transition-delay: 60ms;
+}
+.bb-buyers > :nth-child(3) {
+  transition-delay: 100ms;
+}
+
+/* The microphone */
+.bb-mic {
+  inline-size: var(--bb-mic-size);
+  block-size: var(--bb-mic-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bb-mic);
+  color: var(--bb-mic-ink);
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  transition: transform var(--bb-press) var(--bb-ease-out);
+}
+
+.bb-mic:active {
+  transform: scale(0.96);
+}
+
+.bb-mic:focus-visible {
+  outline: 3px solid var(--bb-mic-ink);
+  outline-offset: 4px;
+}
+
+/* People who ask their phone for less motion get fades and no movement */
+@media (prefers-reduced-motion: reduce) {
+  .bb-enter {
+    transition: opacity 120ms linear;
+  }
+  @starting-style {
+    .bb-enter {
+      transform: none;
+    }
+  }
+  .bb-buyers > * {
+    transition-delay: 0ms !important;
+  }
+  .bb-mic,
+  .bb-mic:active {
+    transition: none;
+    transform: none;
+  }
+}
