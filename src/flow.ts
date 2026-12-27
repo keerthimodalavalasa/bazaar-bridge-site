@@ -1,5 +1,5 @@
 // The order of the screens. Screens only read from here.
-import type {Buyer} from './data/story';
+import {story, type Buyer} from './data/story';
 
 export type Step =
   | 'start'
@@ -68,4 +68,30 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
     .filter(isMessage)
     .map((moment) => (moment === now && event.type === 'offer' ? {...moment, isAccepted: true} : moment));
   return {...flow, moments: [...kept, {step, buyer}], wentBack: false};
+}
+
+/** What the main button of this step does. Speaking does the same. Nothing means: a new voice note. */
+export function mainEvent({moments}: Flow): FlowEvent | undefined {
+  const now = moments[moments.length - 1];
+  switch (now.step) {
+    case 'readback':
+      return {type: 'confirm'};
+    case 'card':
+      return {type: 'showBuyers'};
+    case 'buyers':
+      return {type: 'choose', buyer: story.buyers[0].id}; // the best match
+    case 'cost':
+      return {type: 'makeQuote'};
+    case 'quote':
+      return {type: 'send'};
+    case 'done': {
+      // The bigger order comes once in each story. After that she can start a new one.
+      const thisStory = moments.slice(moments.findLastIndex(({step}) => step === 'readback'));
+      return thisStory.some(({step}) => step === 'group') ? undefined : {type: 'biggerOrder'};
+    }
+    case 'group':
+      return {type: 'join'};
+    case 'counter':
+      return {type: 'offer'};
+  }
 }

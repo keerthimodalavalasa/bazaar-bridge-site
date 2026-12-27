@@ -84,6 +84,7 @@ export const words = {
     cancel: {hi: 'रद्द करें', en: 'Cancel'},
     note: {hi: 'डेमो: आपकी रिकॉर्डिंग इसी फ़ोन में रहती है', en: 'Demo: your recording stays on this phone'},
     sampleNote: {hi: 'डेमो: यह नमूना आवाज़ है', en: 'Demo: this is the sample voice note'},
+    goesOn: {hi: 'डेमो: कुछ भी बोलिए, अगला कदम आएगा', en: 'Demo: any words go to the next step'},
     working: {hi: 'आपकी बात समझ रही हूँ', en: 'Understanding your note'},
     refused: {hi: 'माइक्रोफ़ोन बंद है। नमूना आवाज़ से आगे बढ़िए।', en: 'The microphone is off. Go on with the sample.'},
     useSample: {hi: 'नमूना आवाज़ चलाइए', en: 'Use the sample voice note'},

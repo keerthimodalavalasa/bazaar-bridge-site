@@ -12,3 +12,4 @@ One line for each finished step: the step, the date, and anything left open.
 - Step 8, landing page, parts 1 and 2: 2026-12-27.
 - Step 9, final check: 2026-12-27. All automatic checks pass. Open, needs people: the whole story three times in a row, a Hindi speaker reads src/data/words.ts, a real microphone, a real phone and a screen reader.
 - Step 10, push to GitHub: not pushed yet. Needs the repository address and a clear yes.
+- Change after step 9: 2026-12-27. Keerthi asked for the microphone at every step. She taps it and speaks, and 5 seconds after she stops the page does what the main button does. It does not understand the words: a "no" also goes on. Real voice choices need the speech service (Sarvam or Chrome), and the team has not decided that.

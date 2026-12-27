@@ -5,7 +5,7 @@ import {listen, type VoiceResult} from './services/voice';
 // The speech service takes clips of up to 30 seconds
 const MAX_SECONDS = 30;
 // She may pause to think, so it waits this long after she goes quiet
-const QUIET_MS = 2500;
+const QUIET_MS = 5000;
 const TICK_MS = 100;
 
 type Phase = 'idle' | 'asking' | 'recording' | 'sample' | 'refused' | 'working';
@@ -98,5 +98,7 @@ export function useVoiceNote(onResult: (result: VoiceResult) => void) {
 
   useEffect(() => () => job.current?.abort(), []);
 
-  return {phase, seconds, recording, start, stop, cancel, startSample};
+  return {isOn: phase !== 'idle', phase, seconds, recording, start, stop, cancel, startSample};
 }
+
+export type VoiceNote = ReturnType<typeof useVoiceNote>;

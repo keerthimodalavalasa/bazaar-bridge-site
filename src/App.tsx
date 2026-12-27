@@ -4,13 +4,12 @@ import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
-import {firstFlow, flowReducer, isMessage, type Moment} from './flow';
-import {Mic} from './Mic';
+import {firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
+import {MicNote, MicRefused, MicRow} from './MicRow';
 import {MomentView} from './Moments';
 import {speak, stop as stopSpeaking} from './services/speak';
-import {SoundBars} from './SoundBars';
 import {useVoiceNote} from './useVoiceNote';
-import {Action, Note, Words} from './Words';
+import {Action, Words} from './Words';
 import './styles/chat.css';
 
 const loadQuoteSheet = () => import('./QuoteSheet');
@@ -35,7 +34,6 @@ function spokenLine({step, buyer}: Moment): Line | undefined {
 
 export function App({speaksFirst}: {speaksFirst: boolean}) {
   const [flow, send] = useReducer(flowReducer, firstFlow);
-  const voice = useVoiceNote((result) => send({type: result.status}));
   const micRef = useRef<HTMLButtonElement>(null);
   const newestRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
@@ -43,14 +41,32 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   const now = flow.moments[flow.moments.length - 1];
   // The cost check stays the newest message while its quote is open
   const newest = now.step === 'listening' ? -1 : flow.moments.findLastIndex(isMessage);
-  const isListening = now.step === 'listening';
+  const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
+  const openQuote = async () => {
+    try {
+      await loadQuoteSheet();
+      setQuoteStatus('ready');
+      send({type: 'makeQuote'});
+    } catch {
+      setQuoteStatus('failed');
+    }
+  };
+  // From the read-back on, speaking does what the main button does. It can't tell "yes" from "no" yet:
+  // that needs the speech service.
+  const nextEvent = mainEvent(flow);
+  const voice = useVoiceNote((result) => {
+    if (now.step === 'listening') send({type: result.status});
+    else if (result.status === 'heard' && nextEvent?.type === 'makeQuote') void openQuote();
+    else if (result.status === 'heard' && nextEvent) send(nextEvent);
+  });
   const isRefused = voice.phase === 'refused';
   const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
 
-  const play = () => {
-    const line = spokenLine(now);
+  const say = (line?: Line) => {
+    voice.cancel(); // so the microphone doesn't hear the page
     if (line) speak(line.hi, 'hi');
   };
+  const play = () => say(spokenLine(now));
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
@@ -66,7 +82,7 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     chat.scrollTop = chat.scrollHeight;
     // Astryx leaves 40px free above the microphone
     const room = chat.clientHeight - chat.lastElementChild!.clientHeight - 40;
-    if (!message || message.offsetHeight <= room) return;
+    if (isRefused || !message || message.offsetHeight <= room) return;
     // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
     chat.dispatchEvent(new Event('scroll'));
     message.scrollIntoView({block: 'start'});
@@ -80,16 +96,6 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     next?.focus({preventScroll: true});
   }, [now, flow.hasTapped, isFirstScreen]);
 
-  const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
-  const openQuote = async () => {
-    try {
-      await loadQuoteSheet();
-      setQuoteStatus('ready');
-      send({type: 'makeQuote'});
-    } catch {
-      setQuoteStatus('failed');
-    }
-  };
   // After the sheet closes, the keyboard goes on from its button, or from what replaced it
   const quoteButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useMemo(
@@ -101,44 +107,41 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     [],
   );
 
-  const startSpeaking = () => {
+  /** A new voice note: the story starts again */
+  const startNote = () => {
     send({type: 'listen'});
     void voice.start();
   };
-  const cancel = () => {
+  /** A tap on any button turns the microphone off first */
+  const choose = (event: FlowEvent) => {
     voice.cancel();
-    send({type: 'back'});
+    send(event);
   };
+  const cancel = () => choose({type: 'back'});
   const tapMic = () => {
-    if (!isListening || isRefused) startSpeaking();
-    else if (voice.phase === 'asking') cancel();
-    else void voice.stop();
+    stopSpeaking();
+    if (voice.phase === 'recording' || voice.phase === 'sample') void voice.stop();
+    else if (voice.isOn && !isRefused) cancelSpeaking();
+    else if (nextEvent) void voice.start();
+    else startNote();
+  };
+  const cancelSpeaking = () => {
+    if (now.step === 'listening') cancel();
+    else voice.cancel();
   };
 
-  const note = voice.phase === 'sample' ? words.listening.sampleNote : words.listening.note;
   const dock = (
     <div className="bb-dock">
-      {(isFirstScreen || isListening) && (
+      {(isFirstScreen || (voice.isOn && now.step !== 'quote')) && (
         // It keeps its height, so the microphone doesn't move under her finger
         <div className="bb-hint">
           {!flow.hasTapped && <Words line={words.mic.hint} weight="semibold" />}
-          {isListening && !isRefused && <Note line={voice.phase === 'working' ? words.listening.working : note} />}
+          <MicNote voice={voice} isFirstNote={now.step === 'listening'} />
         </div>
       )}
-      <div className="bb-row">
-        <div>{isListening && <Action line={words.listening.cancel} variant="ghost" onClick={cancel} />}</div>
-        <Mic isListening={isListening && !isRefused} onClick={tapMic} ref={micRef} />
-        <div className="bb-time">
-          {isListening && !isRefused && (
-            <>
-              {voice.recording && <SoundBars recording={voice.recording} />}
-              <Text size="lg" hasTabularNumbers>{`0:${String(voice.seconds).padStart(2, '0')}`}</Text>
-            </>
-          )}
-        </div>
-      </div>
+      <MicRow voice={voice} onTap={tapMic} onCancel={cancelSpeaking} ref={micRef} />
       {isFirstScreen && (
-        <div style={{visibility: isListening ? 'hidden' : 'visible'}}>
+        <div style={{visibility: voice.isOn ? 'hidden' : 'visible'}}>
           <Action line={words.start.tryUnclear} variant="ghost" onClick={() => send({type: 'unclear'})} />
         </div>
       )}
@@ -164,25 +167,26 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                 <MomentView
                   moment={moment}
                   isNewest={i === newest}
-                  send={send}
-                  onSpeak={startSpeaking}
+                  send={choose}
+                  onSpeak={startNote}
                   onPlay={play}
-                  onOpenQuote={openQuote}
+                  onSay={say}
+                  onOpenQuote={() => {
+                    voice.cancel();
+                    return openQuote();
+                  }}
                   quoteFailed={quoteStatus === 'failed'}
                   quoteButtonRef={quoteButtonRef}
                 />
               </div>
             ),
           )}
-          {isRefused && (
+          {isRefused && now.step !== 'quote' && (
             <div className="bb-enter">
               <ChatMessage sender="assistant">
                 <ChatMessageBubble width="100%">
-                  <Words line={words.listening.refused} size="lg" weight="semibold" />
+                  <MicRefused voice={voice} isMain={now.step === 'listening'} />
                 </ChatMessageBubble>
-                <div className="bb-buttons">
-                  <Action line={words.listening.useSample} variant="primary" onClick={voice.startSample} />
-                </div>
               </ChatMessage>
             </div>
           )}
@@ -195,9 +199,12 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
             buyer={findBuyer(now.buyer)}
             returnFocusRef={returnFocusRef}
             onListen={play}
-            onSend={() => send({type: 'send'})}
-            onChange={startSpeaking}
-            onClose={() => send({type: 'back'})}
+            onSend={() => choose({type: 'send'})}
+            onChange={startNote}
+            onClose={cancel}
+            voice={voice}
+            onTapMic={tapMic}
+            onCancelSpeaking={cancelSpeaking}
           />
         </Suspense>
       )}

@@ -50,6 +50,7 @@ body {
 }
 
 .bb-dock {
+  background: var(--color-background-body);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -219,6 +220,10 @@ body {
 .bb-quote {
   max-inline-size: 480px;
   margin-inline: auto;
+}
+
+.bb-center {
+  text-align: center;
 }
 
 .bb-pair {

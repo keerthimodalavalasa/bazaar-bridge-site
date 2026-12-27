@@ -4,6 +4,8 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import type {Buyer} from './data/story';
 import {words} from './data/words';
+import {MicNote, MicRefused, MicRow} from './MicRow';
+import type {VoiceNote} from './useVoiceNote';
 import {Action, Words} from './Words';
 
 type Props = {
@@ -14,9 +16,13 @@ type Props = {
   onSend: () => void;
   onChange: () => void;
   onClose: () => void;
+  voice: VoiceNote;
+  onTapMic: () => void;
+  onCancelSpeaking: () => void;
 };
 
-export function QuoteSheet({isOpen, buyer, returnFocusRef, onListen, onSend, onChange, onClose}: Props) {
+export function QuoteSheet(props: Props) {
+  const {isOpen, buyer, returnFocusRef, onListen, onSend, onChange, onClose, voice, onTapMic, onCancelSpeaking} = props;
   const {title, rows, price} = words.quote.forBuyer(buyer);
   return (
     <BottomSheet
@@ -46,7 +52,16 @@ export function QuoteSheet({isOpen, buyer, returnFocusRef, onListen, onSend, onC
             <Action line={words.quote.listen} onClick={onListen} />
             <Action line={words.quote.change} onClick={onChange} />
           </div>
-          <Action line={words.quote.close} variant="ghost" onClick={onClose} />
+          {voice.phase === 'refused' && <MicRefused voice={voice} isMain={false} />}
+          <div className="bb-center">
+            <MicNote voice={voice} isFirstNote={false} />
+          </div>
+          <MicRow
+            voice={voice}
+            onTap={onTapMic}
+            onCancel={onCancelSpeaking}
+            left={<Action line={words.quote.close} variant="ghost" onClick={onClose} />}
+          />
         </div>
       </div>
     </BottomSheet>

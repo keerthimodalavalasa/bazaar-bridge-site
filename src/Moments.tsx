@@ -4,7 +4,7 @@ import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
-import {words} from './data/words';
+import {words, type Line} from './data/words';
 import {Buyers} from './Buyers';
 import {CostCheck} from './CostCheck';
 import {CounterOffer} from './CounterOffer';
@@ -12,7 +12,6 @@ import {story} from './data/story';
 import type {FlowEvent, Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
 import {ProductCard} from './ProductCard';
-import {speak} from './services/speak';
 import {Action, Note, Words} from './Words';
 
 type Props = {
@@ -21,6 +20,7 @@ type Props = {
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
+  onSay: (line: Line) => void;
   onOpenQuote: () => Promise<void>;
   quoteFailed: boolean;
   quoteButtonRef: Ref<HTMLButtonElement>;
@@ -35,7 +35,7 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
   );
 }
 
-function CounterButtons({send}: Pick<Props, 'send'>) {
+function CounterButtons({send, onSay}: Pick<Props, 'send' | 'onSay'>) {
   const [wantsAnother, setWantsAnother] = useState(false);
   const lastRow = useRef<HTMLDivElement>(null);
   const {offer, another, onlyThis, noThanks} = words.counter;
@@ -54,7 +54,7 @@ function CounterButtons({send}: Pick<Props, 'send'>) {
           line={another}
           onClick={() => {
             setWantsAnother(true);
-            speak(onlyThis.hi, 'hi');
+            onSay(onlyThis);
           }}
         />
         <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
@@ -63,7 +63,7 @@ function CounterButtons({send}: Pick<Props, 'send'>) {
   );
 }
 
-export function MomentView({moment, isNewest, send, onSpeak, onPlay, onOpenQuote, quoteFailed, quoteButtonRef}: Props) {
+export function MomentView({moment, isNewest, send, onSpeak, onPlay, onSay, onOpenQuote, quoteFailed, quoteButtonRef}: Props) {
   switch (moment.step) {
     case 'start':
       return (
@@ -179,7 +179,7 @@ export function MomentView({moment, isNewest, send, onSpeak, onPlay, onOpenQuote
 
     case 'counter':
       return (
-        <Message buttons={isNewest && <CounterButtons send={send} />}>
+        <Message buttons={isNewest && <CounterButtons send={send} onSay={onSay} />}>
           <CounterOffer isAccepted={moment.isAccepted} />
         </Message>
       );
