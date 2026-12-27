@@ -1,51 +1,48 @@
-// A stand-in for the real voice: the browser reads the words aloud.
-// The Hindi voice in Chrome comes from the internet. If it is missing, fails or doesn't start in time,
-// the device's own English voice reads the English line. Without any voice the words are still on the screen.
+// A stand-in for the real voice: the browser reads the Hindi words aloud.
+// The Hindi voice in Chrome comes from the internet, and its first line can take several seconds to start.
+// If it fails or stays silent it gets one more try. Without a Hindi voice the words are still on the screen.
 import type {Line} from '../data/words';
 
-const START_LIMIT_MS = 4000;
+const START_LIMIT_MS = 15_000;
 let waiting = 0;
+let current = 0;
 
 export function stop() {
+  current += 1;
   clearTimeout(waiting);
   window.speechSynthesis?.cancel();
 }
 
 /** A voice on the device comes first, because it needs no internet */
-function findVoice(start: string) {
+function findHindiVoice() {
   const voices = window.speechSynthesis
     .getVoices()
-    .filter((voice) => voice.lang.replace('_', '-').toLowerCase().startsWith(start));
+    .filter((voice) => voice.lang.toLowerCase().startsWith('hi'));
   return voices.find((voice) => voice.localService) ?? voices[0];
 }
 
-function speakEnglish(text: string) {
-  stop();
-  const words = new SpeechSynthesisUtterance(text);
-  words.lang = 'en-IN';
-  words.voice = findVoice('en-in') ?? findVoice('en') ?? null;
-  window.speechSynthesis.speak(words);
-}
-
-export function speak(line: Line) {
+export function speak(line: Line, triesLeft = 1) {
   const synth = window.speechSynthesis;
   if (!synth) return;
   stop();
-  const voice = findVoice('hi');
-  // The list can be empty at first. Then the browser picks a voice from the language.
+  const mine = current;
+  const tryAgain = () => {
+    if (mine === current && triesLeft > 0) speak(line, triesLeft - 1);
+  };
+
+  const voice = findHindiVoice();
+  // Online voices can join the list a little later
   if (!voice && synth.getVoices().length > 0) {
-    speakEnglish(line.en);
+    synth.addEventListener('voiceschanged', tryAgain, {once: true});
     return;
   }
   const words = new SpeechSynthesisUtterance(line.hi);
   words.lang = 'hi-IN';
   words.voice = voice ?? null;
-  const thisWait = window.setTimeout(() => speakEnglish(line.en), START_LIMIT_MS);
-  waiting = thisWait;
-  words.addEventListener('start', () => clearTimeout(thisWait));
-  words.addEventListener('error', ({error}) => {
-    // Stopped on purpose is not a problem
-    if (error !== 'canceled' && error !== 'interrupted') speakEnglish(line.en);
+  words.addEventListener('start', () => {
+    if (mine === current) clearTimeout(waiting);
   });
+  words.addEventListener('error', tryAgain);
+  waiting = window.setTimeout(tryAgain, START_LIMIT_MS);
   synth.speak(words);
 }
