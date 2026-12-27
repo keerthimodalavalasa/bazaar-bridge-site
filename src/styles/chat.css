@@ -211,6 +211,42 @@ body {
   gap: 8px;
 }
 
+/* One bar. Each part is as wide as its kilos. */
+.bb-split {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-split > li {
+  flex-basis: 0;
+  min-inline-size: 0;
+}
+
+.bb-part {
+  margin-block-end: 4px;
+  padding-block: 8px;
+  text-align: center;
+  background: var(--color-background-muted);
+}
+
+.bb-split > li:first-child .bb-part {
+  background: var(--color-accent);
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+
+.bb-split > li:first-child .bb-part .astryx-text {
+  color: var(--color-on-accent);
+}
+
+.bb-split > li:last-child .bb-part {
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+
 /* Long button words wrap instead of being cut */
 .astryx-button[data-size='lg'] {
   white-space: normal;

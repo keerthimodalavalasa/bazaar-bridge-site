@@ -23,6 +23,8 @@ function spokenLine({step, buyer}: Moment): Line | undefined {
     case 'buyers':
     case 'cost':
     case 'done':
+    case 'group':
+    case 'counter':
       return words[step].say;
     case 'quote':
       return words.quote.say(findBuyer(buyer).kgPerWeek);

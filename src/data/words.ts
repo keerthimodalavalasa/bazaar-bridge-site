@@ -128,6 +128,25 @@ export const words = {
   },
 
   group: {
+    why: {
+      hi: `आप हफ़्ते में ${seller.kgPerWeek} किलो बनाती हैं, इसलिए तीन लोग मिलकर ${groupOrder.kg} किलो पूरा करेंगी।`,
+      en: `You make ${seller.kgPerWeek} kg a week, so three producers fill the ${groupOrder.kg} kg together.`,
+    },
+    wants: {
+      hi: `छात्र हॉस्टल को इस हफ़्ते ${groupOrder.kg} किलो चाहिए`,
+      en: `A student hostel wants ${groupOrder.kg} kg this week`,
+    },
+    share: {hi: `आपका हिस्सा: ${groupOrder.split[0].kg} किलो`, en: `Your share: ${groupOrder.split[0].kg} kg`},
+    checked: {hi: 'यह आपके अपने खर्च से जाँचा गया है', en: 'Checked with your own costs'},
+    // The other two are not real people, so they have no names
+    people: [
+      {hi: 'मीना', en: groupOrder.split[0].name},
+      {hi: 'साथी 2', en: groupOrder.split[1].name},
+      {hi: 'साथी 3', en: groupOrder.split[2].name},
+    ],
+    kilos: (kg: number): Line => ({hi: `${kg} किलो`, en: `${kg} kg`}),
+    join: {hi: 'इस ऑर्डर में जुड़िए', en: 'Join this order'},
+    notNow: {hi: 'अभी नहीं', en: 'Not now'},
     say: {
       hi: `एक हॉस्टल को इस हफ़्ते ${groupOrder.kg} किलो चाहिए। आप तीन लोग मिलकर इसे पूरा कर सकती हैं।`,
       en: `A hostel wants ${groupOrder.kg} kg this week. Three of you can fill it together.`,
@@ -147,5 +166,6 @@ export const words = {
       en: 'Quote ready. This is a demo, so nothing was sent.',
     },
     say: {hi: 'आपका कोटेशन तैयार है।', en: 'Your quote is ready.'},
+    bigger: {hi: 'बड़ा ऑर्डर देखिए', en: 'See a bigger order'},
   },
 };

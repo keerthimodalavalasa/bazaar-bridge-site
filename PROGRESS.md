@@ -7,3 +7,4 @@ One line for each finished step: the step, the date, and anything left open.
 - Step 3, listening, read-back and unclear note: 2026-12-27. It also stops by itself about 2.5 seconds after she goes quiet, as Keerthi asked. Open: Hindi words need a check, not tested on a real phone, and Keerthi wants to choose the options by voice (not decided yet).
 - Step 4, product card and three buyers: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
 - Step 5, cost check and quote: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
+- Step 6, group order: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.

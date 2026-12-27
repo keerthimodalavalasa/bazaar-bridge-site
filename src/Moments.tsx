@@ -9,6 +9,7 @@ import {Buyers} from './Buyers';
 import {CostCheck} from './CostCheck';
 import {story} from './data/story';
 import type {FlowEvent, Moment} from './flow';
+import {GroupOrder} from './GroupOrder';
 import {ProductCard} from './ProductCard';
 import {Action, Note, Words} from './Words';
 
@@ -121,8 +122,35 @@ export function MomentView({moment, isNewest, send, onSpeak, onPlay, onOpenQuote
 
     case 'done':
       return (
-        <Message>
+        <Message
+          buttons={
+            isNewest && (
+              <Action line={words.done.bigger} variant="primary" onClick={() => send({type: 'biggerOrder'})} />
+            )
+          }>
           <Words line={words.done.show} size="lg" weight="semibold" />
+        </Message>
+      );
+
+    case 'group':
+      return (
+        <Message
+          buttons={
+            isNewest && (
+              <>
+                <Action line={words.group.join} variant="primary" onClick={() => send({type: 'join'})} />
+                <Action line={words.group.notNow} onClick={() => send({type: 'notNow'})} />
+              </>
+            )
+          }>
+          <GroupOrder />
+        </Message>
+      );
+
+    case 'counter':
+      return (
+        <Message>
+          <Words line={words.counter.say} size="lg" weight="semibold" />
         </Message>
       );
 
