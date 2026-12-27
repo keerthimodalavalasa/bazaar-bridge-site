@@ -1,0 +1,42 @@
+// Records from the real microphone. In this demo the clip is dropped when she stops, and nothing is sent.
+
+export type Recording = {
+  /** Five numbers from 0 to 1: how loud she is now, from low to high sounds */
+  levels: () => number[];
+  /** How loud everything is together, from 0 to 1 */
+  loudness: () => number;
+  stop: () => void;
+};
+
+export async function startRecording(): Promise<Recording> {
+  const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  const recorder = new MediaRecorder(stream);
+  recorder.start();
+
+  const audio = new AudioContext();
+  const analyser = audio.createAnalyser();
+  analyser.fftSize = 512;
+  audio.createMediaStreamSource(stream).connect(analyser);
+  const sound = new Uint8Array(analyser.frequencyBinCount);
+  const wave = new Float32Array(analyser.fftSize);
+
+  return {
+    levels: () => {
+      analyser.getByteFrequencyData(sound);
+      // The first 40 of these cover a speaking voice
+      return [0, 8, 16, 24, 32].map((from) => {
+        const part = sound.subarray(from, from + 8);
+        return part.reduce((sum, value) => sum + value, 0) / part.length / 255;
+      });
+    },
+    loudness: () => {
+      analyser.getFloatTimeDomainData(wave);
+      return Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length);
+    },
+    stop: () => {
+      recorder.stop();
+      stream.getTracks().forEach((track) => track.stop());
+      void audio.close();
+    },
+  };
+}

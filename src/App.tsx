@@ -1,34 +1,91 @@
-import {useReducer} from 'react';
+import {useEffect, useReducer, useRef} from 'react';
 import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
-import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
-import {words} from './data/words';
-import {firstFlow, flowReducer} from './flow';
+import {words, type Line} from './data/words';
+import {firstFlow, flowReducer, type Moment} from './flow';
 import {Mic} from './Mic';
-import {stop} from './services/speak';
+import {MomentView} from './Moments';
+import {speak, stop as stopSpeaking} from './services/speak';
+import {SoundBars} from './SoundBars';
+import {useVoiceNote} from './useVoiceNote';
+import {Action, Note, Words} from './Words';
 import './styles/chat.css';
+
+function spokenLine({step}: Moment): Line | undefined {
+  if (step === 'readback' || step === 'unclear' || step === 'card') return words[step].say;
+}
 
 export function App() {
   const [flow, send] = useReducer(flowReducer, firstFlow);
-  const now = flow.moments[flow.moments.length - 1];
+  const voice = useVoiceNote((result) => send({type: result.status}));
+  const micRef = useRef<HTMLButtonElement>(null);
+  const newestRef = useRef<HTMLDivElement>(null);
+
+  const newest = flow.moments.length - 1;
+  const now = flow.moments[newest];
   const isListening = now.step === 'listening';
+  const isRefused = voice.phase === 'refused';
   const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
 
-  const tapMic = () => {
-    stop();
-    send({type: isListening ? 'back' : 'listen'});
+  const play = () => {
+    const line = spokenLine(now);
+    if (line) speak(line.hi, 'hi');
   };
 
-  const mic = (
+  useEffect(() => {
+    const line = spokenLine(now);
+    if (line) speak(line.hi, 'hi');
+    return stopSpeaking;
+  }, [now]);
+
+  // When the button she used goes away, the keyboard goes on from the new message or the microphone
+  useEffect(() => {
+    if (!flow.hasTapped || document.activeElement !== document.body) return;
+    const next = isFirstScreen ? micRef.current : (newestRef.current ?? micRef.current);
+    next?.focus({preventScroll: true});
+  }, [now, flow.hasTapped, isFirstScreen]);
+
+  const startSpeaking = () => {
+    send({type: 'listen'});
+    void voice.start();
+  };
+  const cancel = () => {
+    voice.cancel();
+    send({type: 'back'});
+  };
+  const tapMic = () => {
+    if (!isListening || isRefused) startSpeaking();
+    else if (voice.phase === 'asking') cancel();
+    else void voice.stop();
+  };
+
+  const note = voice.phase === 'sample' ? words.listening.sampleNote : words.listening.note;
+  const dock = (
     <div className="bb-dock">
-      {isFirstScreen && (
-        // Hidden, not removed, so the microphone doesn't move under her finger
-        <div className="bb-hint" style={{visibility: flow.hasTapped ? 'hidden' : 'visible'}}>
-          <Text weight="semibold"><span lang="hi">{words.mic.hint.hi}</span></Text>
-          <Text color="secondary">{words.mic.hint.en}</Text>
+      {(isFirstScreen || isListening) && (
+        // It keeps its height, so the microphone doesn't move under her finger
+        <div className="bb-hint">
+          {!flow.hasTapped && <Words line={words.mic.hint} weight="semibold" />}
+          {isListening && !isRefused && <Note line={voice.phase === 'working' ? words.listening.working : note} />}
         </div>
       )}
-      <Mic isListening={isListening} onClick={tapMic} />
+      <div className="bb-row">
+        <div>{isListening && <Action line={words.listening.cancel} variant="ghost" onClick={cancel} />}</div>
+        <Mic isListening={isListening && !isRefused} onClick={tapMic} ref={micRef} />
+        <div className="bb-time">
+          {isListening && !isRefused && (
+            <>
+              {voice.recording && <SoundBars recording={voice.recording} />}
+              <Text size="lg" hasTabularNumbers>{`0:${String(voice.seconds).padStart(2, '0')}`}</Text>
+            </>
+          )}
+        </div>
+      </div>
+      {isFirstScreen && (
+        <div style={{visibility: isListening ? 'hidden' : 'visible'}}>
+          <Action line={words.start.tryUnclear} variant="ghost" onClick={() => send({type: 'unclear'})} />
+        </div>
+      )}
     </div>
   );
 
@@ -37,14 +94,37 @@ export function App() {
       <div className="bb-top">
         <Text type="supporting">{words.sampleData}</Text>
       </div>
-      <ChatLayout className="bb-chat" scrollButton={null} composer={mic}>
+      <ChatLayout className="bb-chat" scrollButton={null} composer={dock}>
         <ChatMessageList>
-          <ChatMessage sender="assistant">
-            <ChatMessageBubble variant="ghost" width="100%">
-              <Heading level={1} textWrap="balance"><span lang="hi">{words.start.show.hi}</span></Heading>
-              <Text as="p" color="secondary">{words.start.show.en}</Text>
-            </ChatMessageBubble>
-          </ChatMessage>
+          {flow.moments.map((moment, i) =>
+            moment.step === 'listening' ? null : (
+              <div
+                key={`${i}-${moment.step}`}
+                className="bb-enter bb-moment"
+                tabIndex={-1}
+                ref={i === newest ? newestRef : undefined}>
+                <MomentView
+                  moment={moment}
+                  isNewest={i === newest}
+                  send={send}
+                  onSpeak={startSpeaking}
+                  onPlay={play}
+                />
+              </div>
+            ),
+          )}
+          {isRefused && (
+            <div className="bb-enter">
+              <ChatMessage sender="assistant">
+                <ChatMessageBubble width="100%">
+                  <Words line={words.listening.refused} size="lg" weight="semibold" />
+                </ChatMessageBubble>
+                <div className="bb-buttons">
+                  <Action line={words.listening.useSample} variant="primary" onClick={voice.startSample} />
+                </div>
+              </ChatMessage>
+            </div>
+          )}
         </ChatMessageList>
       </ChatLayout>
     </main>

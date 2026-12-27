@@ -23,14 +23,28 @@ export const words = {
       hi: 'पीला बटन दबाइए और बताइए कि आप क्या बनाती हैं, कितना बनाती हैं और दाम क्या है।',
       en: 'Tap the yellow button and tell me what you make, how much and your price.',
     },
+    tryUnclear: {hi: 'अधूरी बात वाला नमूना देखिए', en: 'Try an unclear note'},
+  },
+
+  listening: {
+    cancel: {hi: 'रद्द करें', en: 'Cancel'},
+    note: {hi: 'डेमो: आपकी रिकॉर्डिंग इसी फ़ोन में रहती है', en: 'Demo: your recording stays on this phone'},
+    sampleNote: {hi: 'डेमो: यह नमूना आवाज़ है', en: 'Demo: this is the sample voice note'},
+    working: {hi: 'आपकी बात समझ रही हूँ', en: 'Understanding your note'},
+    refused: {hi: 'माइक्रोफ़ोन बंद है। नमूना आवाज़ से आगे बढ़िए।', en: 'The microphone is off. Go on with the sample.'},
+    useSample: {hi: 'नमूना आवाज़ चलाइए', en: 'Use the sample voice note'},
   },
 
   readback: {
     product,
     quantity: {hi: `हफ़्ते में ${seller.kgPerWeek} किलो`, en: `${seller.kgPerWeek} kg a week`},
-    price: {hi: `₹${seller.pricePerKg} किलो`, en: `₹${seller.pricePerKg} per kg`},
+    yes: {hi: 'हाँ, सही है', en: 'Yes, correct'},
+    again: {hi: 'फिर से बोलिए', en: 'Say it again'},
+    play: {hi: 'फिर से सुनिए', en: 'Play again'},
+    note: {hi: 'डेमो: यहाँ हमेशा नमूना ही दिखता है', en: 'Demo: this always shows the sample'},
+    price: {hi: `₹${seller.pricePerKg} प्रति किलो`, en: `₹${seller.pricePerKg} per kg`},
     say: {
-      hi: `${product.hi}, हफ़्ते में ${seller.kgPerWeek} किलो, ₹${seller.pricePerKg} किलो। क्या यह सही है?`,
+      hi: `${product.hi}, हफ़्ते में ${seller.kgPerWeek} किलो, एक किलो ₹${seller.pricePerKg} का। क्या यह सही है?`,
       en: `${product.en}, ${seller.kgPerWeek} kg a week, ₹${seller.pricePerKg} per kg. Is that right?`,
     },
   },
