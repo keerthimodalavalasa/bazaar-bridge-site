@@ -11,10 +11,12 @@ export function stop() {
   window.speechSynthesis?.cancel();
 }
 
+/** A voice on the device comes first, because it needs no internet */
 function findVoice(start: string) {
-  return window.speechSynthesis
+  const voices = window.speechSynthesis
     .getVoices()
-    .find((voice) => voice.lang.replace('_', '-').toLowerCase().startsWith(start));
+    .filter((voice) => voice.lang.replace('_', '-').toLowerCase().startsWith(start));
+  return voices.find((voice) => voice.localService) ?? voices[0];
 }
 
 function speakEnglish(text: string) {
