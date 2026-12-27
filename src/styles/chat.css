@@ -1,0 +1,59 @@
+/* The chat page: one column. The microphone is at the bottom, except on the first screen */
+body {
+  background: var(--color-background-body, #f7f9f7);
+}
+
+.bb-page {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  max-inline-size: 480px;
+  margin-inline: auto;
+}
+
+.bb-top {
+  padding: 12px 16px;
+}
+
+.bb-chat {
+  min-block-size: 0;
+}
+
+/* First screen only: the words and the microphone sit together in the middle */
+.bb-first .bb-chat {
+  text-align: center;
+}
+
+.bb-first .bb-chat > :first-child {
+  flex-grow: 0;
+  margin-block-start: auto;
+}
+
+.bb-first .bb-chat > :last-child {
+  margin-block-end: auto;
+}
+
+/* Astryx puts frosted glass behind the bottom slot. We want the plain page colour. */
+.bb-chat > :last-child > :first-child {
+  background: var(--color-background-body);
+  backdrop-filter: none;
+  mask-image: none;
+}
+
+.bb-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.bb-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The Astryx icon is 20px. This makes it 36px inside the big circle. */
+.bb-mic svg {
+  transform: scale(1.8);
+}

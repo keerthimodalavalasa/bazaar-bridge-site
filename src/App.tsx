@@ -1,48 +1,52 @@
-// Setup check page. Step 2 of the guide replaces this file with the real first screen.
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
+import {useReducer} from 'react';
+import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
-import {VStack} from '@astryxdesign/core/VStack';
 import {Text} from '@astryxdesign/core/Text';
-import {story} from './data/story';
-import {checkStory} from './data/story.check';
-
-const problems = checkStory();
+import {words} from './data/words';
+import {firstFlow, flowReducer} from './flow';
+import {Mic} from './Mic';
+import {stop} from './services/speak';
+import './styles/chat.css';
 
 export function App() {
-  const {seller, costs} = story;
-  return (
-    <VStack gap={4} padding={4} style={{maxInlineSize: 480, marginInline: 'auto'}}>
-      <Heading level={1}>Bazaar Bridge</Heading>
-      <Text>Setup works. Tell Claude Code: ok, next step.</Text>
+  const [flow, send] = useReducer(flowReducer, firstFlow);
+  const now = flow.moments[flow.moments.length - 1];
+  const isListening = now.step === 'listening';
+  const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
 
-      {problems.length > 0 ? (
-        <Banner status="error" title="The sample numbers do not add up" description={problems.join('. ')} />
-      ) : (
-        <Banner status="success" title="The sample numbers add up" />
+  const tapMic = () => {
+    stop();
+    send({type: isListening ? 'back' : 'listen'});
+  };
+
+  const mic = (
+    <div className="bb-dock">
+      {isFirstScreen && (
+        // Hidden, not removed, so the microphone doesn't move under her finger
+        <div className="bb-hint" style={{visibility: flow.hasTapped ? 'hidden' : 'visible'}}>
+          <Text weight="semibold"><span lang="hi">{words.mic.hint.hi}</span></Text>
+          <Text color="secondary">{words.mic.hint.en}</Text>
+        </div>
       )}
+      <Mic isListening={isListening} onClick={tapMic} />
+    </div>
+  );
 
-      <ChatMessageList>
-        <ChatMessage sender="user">
-          <ChatMessageBubble>
-            {`I make ${seller.product.toLowerCase()}, ${seller.kgPerWeek} kg a week, ₹${seller.pricePerKg} per kg.`}
-          </ChatMessageBubble>
-        </ChatMessage>
-        <ChatMessage sender="assistant">
-          <ChatMessageBubble>{`You earn ₹${costs.profitPerKg} on every kg.`}</ChatMessageBubble>
-        </ChatMessage>
-      </ChatMessageList>
-
-      <Button label="Normal button: green" variant="primary" size="lg" />
-
-      <button type="button" className="bb-mic" aria-label="Microphone sample, does nothing yet">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <rect x="9" y="3" width="6" height="11" rx="3" />
-          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-        </svg>
-      </button>
-      <Text>Only the microphone is yellow.</Text>
-    </VStack>
+  return (
+    <main className={isFirstScreen ? 'bb-page bb-first' : 'bb-page'}>
+      <div className="bb-top">
+        <Text type="supporting">{words.sampleData}</Text>
+      </div>
+      <ChatLayout className="bb-chat" scrollButton={null} composer={mic}>
+        <ChatMessageList>
+          <ChatMessage sender="assistant">
+            <ChatMessageBubble variant="ghost" width="100%">
+              <Heading level={1} textWrap="balance"><span lang="hi">{words.start.show.hi}</span></Heading>
+              <Text as="p" color="secondary">{words.start.show.en}</Text>
+            </ChatMessageBubble>
+          </ChatMessage>
+        </ChatMessageList>
+      </ChatLayout>
+    </main>
   );
 }
