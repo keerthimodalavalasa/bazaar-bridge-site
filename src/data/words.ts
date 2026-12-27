@@ -1,6 +1,6 @@
 // Draft. A person who speaks this language must check it.
 // Hindi is Meena's language. The buyer reads English. Every number comes from story.ts.
-import {story} from './story';
+import {story, type Buyer} from './story';
 
 export type Line = {hi: string; en: string};
 
@@ -8,6 +8,13 @@ const {seller, costs, counter, groupOrder, buyers} = story;
 const nearest = buyers[0];
 
 const product: Line = {hi: 'आम का अचार', en: seller.product};
+
+// Name and reason in Hindi. The English is in story.ts.
+const buyersInHindi: Record<Buyer['id'], {name: string; reason: string}> = {
+  canteen: {name: 'कॉलेज कैंटीन', reason: 'आप हफ़्ते में जितना बनाती हैं, उतना ही चाहिए'},
+  hostel: {name: 'छात्र हॉस्टल', reason: 'आपका दाम देते हैं'},
+  hotel: {name: 'छोटा होटल', reason: 'सबसे ज़्यादा दाम, पर थोड़ा दूर'},
+};
 
 export const words = {
   sampleData: 'Sample data',
@@ -58,13 +65,24 @@ export const words = {
 
   card: {
     say: {hi: 'आपका प्रोडक्ट कार्ड तैयार है।', en: 'Your product card is ready.'},
+    photo: {hi: 'आपकी फ़ोटो यहाँ', en: 'Your photo here'},
+    find: {hi: 'खरीदार खोजिए', en: 'Find buyers'},
   },
 
   buyers: {
+    show: {hi: 'तीन खरीदार मिले', en: 'Three buyers for you'},
     say: {
       hi: `मुझे तीन खरीदार मिले। सबसे पास एक कॉलेज कैंटीन है, ${nearest.km} किलोमीटर दूर।`,
       en: `I found three buyers. The nearest is a college canteen, ${nearest.km} km away.`,
     },
+    best: {hi: 'सबसे सही', en: 'Best match'},
+    name: (buyer: Buyer): Line => ({hi: buyersInHindi[buyer.id].name, en: buyer.name}),
+    reason: (buyer: Buyer): Line => ({hi: buyersInHindi[buyer.id].reason, en: buyer.reason}),
+    needs: (buyer: Buyer): Line => ({
+      hi: `${buyer.km} किमी दूर, हफ़्ते में ${buyer.kgPerWeek} किलो`,
+      en: `${buyer.km} km away, ${buyer.kgPerWeek} kg a week`,
+    }),
+    pays: (buyer: Buyer): Line => ({hi: `₹${buyer.paysUpTo} तक`, en: 'per kg, at most'}),
   },
 
   cost: {

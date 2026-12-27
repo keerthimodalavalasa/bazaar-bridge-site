@@ -12,7 +12,14 @@ import {Action, Note, Words} from './Words';
 import './styles/chat.css';
 
 function spokenLine({step}: Moment): Line | undefined {
-  if (step === 'readback' || step === 'unclear' || step === 'card') return words[step].say;
+  switch (step) {
+    case 'readback':
+    case 'unclear':
+    case 'card':
+    case 'buyers':
+    case 'cost':
+      return words[step].say;
+  }
 }
 
 export function App() {
@@ -20,6 +27,7 @@ export function App() {
   const voice = useVoiceNote((result) => send({type: result.status}));
   const micRef = useRef<HTMLButtonElement>(null);
   const newestRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
 
   const newest = flow.moments.length - 1;
   const now = flow.moments[newest];
@@ -37,6 +45,19 @@ export function App() {
     if (line) speak(line.hi, 'hi');
     return stopSpeaking;
   }, [now]);
+
+  // Show the end of the chat. A message taller than the screen starts from its top.
+  useEffect(() => {
+    const chat = pageRef.current!.querySelector('.bb-chat')!;
+    const message = newestRef.current;
+    chat.scrollTop = chat.scrollHeight;
+    const room = chat.clientHeight - chat.lastElementChild!.clientHeight;
+    if (!message || message.offsetHeight <= room) return;
+    // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
+    chat.dispatchEvent(new Event('scroll'));
+    message.scrollIntoView({block: 'start'});
+    chat.dispatchEvent(new Event('scroll'));
+  }, [now, isRefused]);
 
   // When the button she used goes away, the keyboard goes on from the new message or the microphone
   useEffect(() => {
@@ -90,7 +111,7 @@ export function App() {
   );
 
   return (
-    <main className={isFirstScreen ? 'bb-page bb-first' : 'bb-page'}>
+    <main className={isFirstScreen ? 'bb-page bb-first' : 'bb-page'} ref={pageRef}>
       <div className="bb-top">
         <Text type="supporting">{words.sampleData}</Text>
       </div>
@@ -100,7 +121,8 @@ export function App() {
             moment.step === 'listening' ? null : (
               <div
                 key={`${i}-${moment.step}`}
-                className="bb-enter bb-moment"
+                // The three buyers arrive one by one, so their message doesn't fade in as a whole
+                className={moment.step === 'buyers' ? 'bb-moment' : 'bb-enter bb-moment'}
                 tabIndex={-1}
                 ref={i === newest ? newestRef : undefined}>
                 <MomentView

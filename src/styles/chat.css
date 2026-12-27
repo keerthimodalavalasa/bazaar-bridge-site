@@ -117,6 +117,44 @@ body {
   inline-size: 100%;
 }
 
+.bb-product {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 12px;
+}
+
+/* The place for her own photo. It stays empty in the demo. */
+.bb-photo {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  text-align: center;
+  border: 2px dashed var(--color-text-secondary);
+  border-radius: 8px;
+  background: var(--color-background-muted);
+}
+
+.bb-buyers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+}
+
+.bb-buyer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.bb-wide {
+  grid-column: 1 / -1;
+}
+
+.bb-pays {
+  text-align: end;
+}
+
 /* Long button words wrap instead of being cut */
 .astryx-button[data-size='lg'] {
   white-space: normal;

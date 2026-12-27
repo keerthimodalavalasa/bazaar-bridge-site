@@ -5,3 +5,4 @@ One line for each finished step: the step, the date, and anything left open.
 - Step 1, the project runs: 2026-12-27. Meena speaks Hindi, the buyer reads English. Nothing left open.
 - Step 2, start screen and microphone: 2026-12-27. The first screen has the text and microphone in the middle, as Keerthi asked. Open: a Hindi speaker must check src/data/words.ts.
 - Step 3, listening, read-back and unclear note: 2026-12-27. It also stops by itself about 2.5 seconds after she goes quiet, as Keerthi asked. Open: Hindi words need a check, not tested on a real phone, and Keerthi wants to choose the options by voice (not decided yet).
+- Step 4, product card and three buyers: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
