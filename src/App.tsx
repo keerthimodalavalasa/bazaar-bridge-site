@@ -64,14 +64,14 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
 
   const say = (line?: Line) => {
     voice.cancel(); // so the microphone doesn't hear the page
-    if (line) speak(line.hi, 'hi');
+    if (line) speak(line);
   };
   const play = () => say(spokenLine(now));
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
     const line = isSilent ? undefined : spokenLine(now);
-    if (line) speak(line.hi, 'hi');
+    if (line) speak(line);
     return stopSpeaking;
   }, [now, flow.wentBack, speaksFirst]);
 
