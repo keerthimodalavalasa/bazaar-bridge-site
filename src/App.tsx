@@ -2,10 +2,11 @@ import {lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState} from '
 import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
 import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
+import {findCommand, type Command} from './commands';
 import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
 import {firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
-import {MicNote, MicRefused, MicRow} from './MicRow';
+import {MicNote, MicRefused, MicRow, Unsure} from './MicRow';
 import {MomentView} from './Moments';
 import {speak, stop as stopSpeaking} from './services/speak';
 import {useVoiceNote} from './useVoiceNote';
@@ -51,15 +52,35 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
       setQuoteStatus('failed');
     }
   };
-  // From the read-back on, speaking does what the main button does. It can't tell "yes" from "no" yet:
-  // that needs the speech service.
+  // The message where her words weren't clear, and the one where she wanted another price
+  const [unsureAbout, setUnsureAbout] = useState<{moment: Moment; said: string; line: Line}>();
+  const [anotherAt, setAnotherAt] = useState<Moment>();
+  const askAgain = (said: string, isOffline: boolean) => {
+    if (!said && !isOffline) return words.listening.noWords;
+    return now.step === 'buyers' ? words.buyers.which : words.listening.unsure;
+  };
+
+  // From the read-back on, she can say the button she wants. With the sample voice, or in a browser that
+  // can't turn speech into words, speaking does what the main button does.
   const nextEvent = mainEvent(flow);
-  const voice = useVoiceNote((result) => {
-    if (now.step === 'listening') send({type: result.status});
-    else if (result.status === 'heard' && nextEvent?.type === 'makeQuote') void openQuote();
-    else if (result.status === 'heard' && nextEvent) send(nextEvent);
+  const voice = useVoiceNote((result, said, isOffline) => {
+    if (now.step === 'listening') return send({type: result.status});
+    const command = said === null ? nextEvent : findCommand(now.step, said);
+    if (command) return follow(command);
+    const line = askAgain(said ?? '', isOffline);
+    setUnsureAbout({moment: now, said: said ?? '', line});
+    speak(line);
   });
+  function follow(command: Command) {
+    if (command.type === 'play') return play();
+    if (command.type === 'another') return giveAnother();
+    if (command.type === 'listen') return startNote();
+    if (command.type === 'makeQuote') return void openQuote();
+    send(command);
+  }
   const isRefused = voice.phase === 'refused';
+  const isUnsure = unsureAbout?.moment === now && !voice.isOn;
+  const unsure = isUnsure && <Unsure line={unsureAbout.line} said={unsureAbout.said} />;
   const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
 
   const say = (line?: Line) => {
@@ -67,6 +88,10 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     if (line) speak(line);
   };
   const play = () => say(spokenLine(now));
+  const giveAnother = () => {
+    setAnotherAt(now);
+    say(words.counter.onlyThis);
+  };
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
@@ -82,12 +107,12 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     chat.scrollTop = chat.scrollHeight;
     // Astryx leaves 40px free above the microphone
     const room = chat.clientHeight - chat.lastElementChild!.clientHeight - 40;
-    if (isRefused || !message || message.offsetHeight <= room) return;
+    if (isRefused || isUnsure || !message || message.offsetHeight <= room) return;
     // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
     chat.dispatchEvent(new Event('scroll'));
     message.scrollIntoView({block: 'start'});
     chat.dispatchEvent(new Event('scroll'));
-  }, [now, isRefused]);
+  }, [now, isRefused, isUnsure]);
 
   // When the button she used goes away, the keyboard goes on from the new message or the microphone
   useEffect(() => {
@@ -120,9 +145,10 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   const cancel = () => choose({type: 'back'});
   const tapMic = () => {
     stopSpeaking();
+    setUnsureAbout(undefined);
     if (voice.phase === 'recording' || voice.phase === 'sample') void voice.stop();
     else if (voice.isOn && !isRefused) cancelSpeaking();
-    else if (nextEvent) void voice.start();
+    else if (nextEvent) void voice.start({followsWords: true});
     else startNote();
   };
   const cancelSpeaking = () => {
@@ -170,7 +196,8 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                   send={choose}
                   onSpeak={startNote}
                   onPlay={play}
-                  onSay={say}
+                  onAnother={giveAnother}
+                  wantsAnother={moment === anotherAt}
                   onOpenQuote={() => {
                     voice.cancel();
                     return openQuote();
@@ -180,6 +207,13 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                 />
               </div>
             ),
+          )}
+          {unsure && now.step !== 'quote' && (
+            <div className="bb-enter">
+              <ChatMessage sender="assistant">
+                <ChatMessageBubble width="100%">{unsure}</ChatMessageBubble>
+              </ChatMessage>
+            </div>
           )}
           {isRefused && now.step !== 'quote' && (
             <div className="bb-enter">
@@ -205,6 +239,7 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
             voice={voice}
             onTapMic={tapMic}
             onCancelSpeaking={cancelSpeaking}
+            unsure={unsure}
           />
         </Suspense>
       )}

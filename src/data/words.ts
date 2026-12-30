@@ -51,11 +51,15 @@ export const words = {
       parts: [
         {
           title: 'Sample data today',
-          text: 'Meena, the buyers and all the prices are made up. Every voice note gives the same sample, and nothing is sent to anyone.',
+          text: 'Meena, the buyers and all the prices are made up. Every first voice note gives the same sample, and no quote is sent to anyone.',
+        },
+        {
+          title: 'Voice choices today',
+          text: 'After the first note you can speak instead of tapping. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
         },
         {
           title: 'AI, in our design',
-          text: 'Turning speech into text and back, picking out the product, quantity and price, comparing products, and writing the words of the quote. This is not connected yet.',
+          text: 'Our own speech service, picking out the product, quantity and price, comparing products, and writing the words of the quote. This is not connected yet.',
         },
         {
           title: 'Plain code, in our design',
@@ -84,6 +88,13 @@ export const words = {
     cancel: {hi: 'रद्द करें', en: 'Cancel'},
     note: {hi: 'डेमो: आपकी रिकॉर्डिंग इसी फ़ोन में रहती है', en: 'Demo: your recording stays on this phone'},
     sampleNote: {hi: 'डेमो: यह नमूना आवाज़ है', en: 'Demo: this is the sample voice note'},
+    online: {hi: 'डेमो: ब्राउज़र आपकी बात इंटरनेट से समझता है', en: 'Demo: your browser understands your words online'},
+    unsure: {hi: 'मैं समझ नहीं पाई। फिर से बोलिए या बटन दबाइए।', en: "I didn't understand. Speak again or tap a button."},
+    noWords: {
+      hi: 'मुझे कोई शब्द नहीं मिला। इंटरनेट देखिए, फिर बोलिए या बटन दबाइए।',
+      en: 'No words reached me. Check your internet, then speak again or tap a button.',
+    },
+    heard: (said: string): Line => ({hi: `मैंने सुना: “${said}”`, en: 'What I heard'}),
     goesOn: {hi: 'डेमो: कुछ भी बोलिए, अगला कदम आएगा', en: 'Demo: any words go to the next step'},
     working: {hi: 'आपकी बात समझ रही हूँ', en: 'Understanding your note'},
     refused: {hi: 'माइक्रोफ़ोन बंद है। नमूना आवाज़ से आगे बढ़िए।', en: 'The microphone is off. Go on with the sample.'},
@@ -123,6 +134,7 @@ export const words = {
       hi: `मुझे तीन खरीदार मिले। सबसे पास एक कॉलेज कैंटीन है, ${nearest.km} किलोमीटर दूर।`,
       en: `I found three buyers. The nearest is a college canteen, ${nearest.km} km away.`,
     },
+    which: {hi: 'कौन सा खरीदार? कैंटीन, हॉस्टल या होटल?', en: 'Which buyer? The canteen, the hostel or the hotel?'},
     best: {hi: 'सबसे सही', en: 'Best match'},
     name: (buyer: Buyer): Line => ({hi: buyersInHindi[buyer.id].name, en: buyer.name}),
     reason: (buyer: Buyer): Line => ({hi: buyersInHindi[buyer.id].reason, en: buyer.reason}),

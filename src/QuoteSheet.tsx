@@ -1,4 +1,4 @@
-import type {RefObject} from 'react';
+import type {ReactNode, RefObject} from 'react';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
@@ -19,10 +19,12 @@ type Props = {
   voice: VoiceNote;
   onTapMic: () => void;
   onCancelSpeaking: () => void;
+  /** Shown when her words weren't clear */
+  unsure: ReactNode;
 };
 
 export function QuoteSheet(props: Props) {
-  const {isOpen, buyer, returnFocusRef, onListen, onSend, onChange, onClose, voice, onTapMic, onCancelSpeaking} = props;
+  const {isOpen, buyer, returnFocusRef, onListen, onSend, onChange, onClose, voice, onTapMic, onCancelSpeaking, unsure} = props;
   const {title, rows, price} = words.quote.forBuyer(buyer);
   return (
     <BottomSheet
@@ -52,6 +54,7 @@ export function QuoteSheet(props: Props) {
             <Action line={words.quote.listen} onClick={onListen} />
             <Action line={words.quote.change} onClick={onChange} />
           </div>
+          {unsure}
           {voice.phase === 'refused' && <MicRefused voice={voice} isMain={false} />}
           <div className="bb-center">
             <MicNote voice={voice} isFirstNote={false} />

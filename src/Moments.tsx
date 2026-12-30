@@ -1,10 +1,10 @@
 // What each moment of the chat looks like. Only the newest one has buttons.
-import {useEffect, useRef, useState, type ReactNode, type Ref} from 'react';
+import {useEffect, useRef, type ReactNode, type Ref} from 'react';
 import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
-import {words, type Line} from './data/words';
+import {words} from './data/words';
 import {Buyers} from './Buyers';
 import {CostCheck} from './CostCheck';
 import {CounterOffer} from './CounterOffer';
@@ -20,7 +20,9 @@ type Props = {
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
-  onSay: (line: Line) => void;
+  /** She wants to give another price */
+  onAnother: () => void;
+  wantsAnother: boolean;
   onOpenQuote: () => Promise<void>;
   quoteFailed: boolean;
   quoteButtonRef: Ref<HTMLButtonElement>;
@@ -35,8 +37,7 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
   );
 }
 
-function CounterButtons({send, onSay}: Pick<Props, 'send' | 'onSay'>) {
-  const [wantsAnother, setWantsAnother] = useState(false);
+function CounterButtons({send, onAnother, wantsAnother}: Pick<Props, 'send' | 'onAnother' | 'wantsAnother'>) {
   const lastRow = useRef<HTMLDivElement>(null);
   const {offer, another, onlyThis, noThanks} = words.counter;
 
@@ -50,20 +51,15 @@ function CounterButtons({send, onSay}: Pick<Props, 'send' | 'onSay'>) {
       <div role="status">{wantsAnother && <Words line={onlyThis} weight="semibold" />}</div>
       <Action line={offer} variant="primary" onClick={() => send({type: 'offer'})} />
       <div className="bb-pair bb-last-row" ref={lastRow}>
-        <Action
-          line={another}
-          onClick={() => {
-            setWantsAnother(true);
-            onSay(onlyThis);
-          }}
-        />
+        <Action line={another} onClick={onAnother} />
         <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
       </div>
     </>
   );
 }
 
-export function MomentView({moment, isNewest, send, onSpeak, onPlay, onSay, onOpenQuote, quoteFailed, quoteButtonRef}: Props) {
+export function MomentView(props: Props) {
+  const {moment, isNewest, send, onSpeak, onPlay, onAnother, wantsAnother, onOpenQuote, quoteFailed, quoteButtonRef} = props;
   switch (moment.step) {
     case 'start':
       return (
@@ -179,7 +175,7 @@ export function MomentView({moment, isNewest, send, onSpeak, onPlay, onSay, onOp
 
     case 'counter':
       return (
-        <Message buttons={isNewest && <CounterButtons send={send} onSay={onSay} />}>
+        <Message buttons={isNewest && <CounterButtons send={send} onAnother={onAnother} wantsAnother={wantsAnother} />}>
           <CounterOffer isAccepted={moment.isAccepted} />
         </Message>
       );

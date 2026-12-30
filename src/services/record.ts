@@ -1,6 +1,7 @@
-// Records from the real microphone. In this demo the clip is dropped when she stops, and nothing is sent.
+// Records from the real microphone. In this demo the clip is dropped when she stops.
 
 export type Recording = {
+  track: MediaStreamTrack;
   /** Five numbers from 0 to 1: how loud she is now, from low to high sounds */
   levels: () => number[];
   /** How loud everything is together, from 0 to 1 */
@@ -22,6 +23,7 @@ export async function startRecording(): Promise<Recording> {
   const wave = new Float32Array(analyser.fftSize);
 
   return {
+    track: stream.getAudioTracks()[0],
     levels: () => {
       analyser.getByteFrequencyData(sound);
       // The first 40 of these cover a speaking voice

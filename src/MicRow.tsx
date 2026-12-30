@@ -1,7 +1,7 @@
 // The microphone with Cancel on its left and the time on its right. The chat and the quote sheet both use it.
 import type {ReactNode, Ref} from 'react';
 import {Text} from '@astryxdesign/core/Text';
-import {words} from './data/words';
+import {words, type Line} from './data/words';
 import {Mic} from './Mic';
 import {SoundBars} from './SoundBars';
 import type {VoiceNote} from './useVoiceNote';
@@ -34,13 +34,25 @@ export function MicRow({voice, onTap, onCancel, left, ref}: RowProps) {
   );
 }
 
-/** One honest line about what happens to her words. After the first note they only move the story on. */
+/** One honest line about what happens to her words, or the words themselves as they arrive */
 export function MicNote({voice, isFirstNote}: {voice: VoiceNote; isFirstNote: boolean}) {
   if (!voice.isOn || voice.phase === 'refused') return null;
-  const {working, goesOn, sampleNote, note} = words.listening;
+  const {working, goesOn, sampleNote, note, online, heard} = words.listening;
+  if (voice.said) return <Note line={heard(voice.said.slice(-60))} />;
   if (voice.phase === 'working') return <Note line={working} />;
+  if (voice.said !== null) return <Note line={voice.isOffline ? note : online} />;
   if (!isFirstNote) return <Note line={goesOn} />;
   return <Note line={voice.phase === 'sample' ? sampleNote : note} />;
+}
+
+/** She spoke, but it isn't clear which button she means */
+export function Unsure({line, said}: {line: Line; said: string}) {
+  return (
+    <div className="bb-lines" role="status">
+      <Words line={line} size="lg" weight="semibold" />
+      {said && <Note line={words.listening.heard(said)} />}
+    </div>
+  );
 }
 
 export function MicRefused({voice, isMain}: {voice: VoiceNote; isMain: boolean}) {

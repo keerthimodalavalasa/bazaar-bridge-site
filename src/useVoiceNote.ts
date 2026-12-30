@@ -1,4 +1,5 @@
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
+import {hearsOffline, startHearing, type Hearing} from './services/hear';
 import {startRecording, type Recording} from './services/record';
 import {listen, type VoiceResult} from './services/voice';
 
@@ -10,24 +11,42 @@ const TICK_MS = 100;
 
 type Phase = 'idle' | 'asking' | 'recording' | 'sample' | 'refused' | 'working';
 
-/** One voice note: ask for the microphone, record, stop, and wait for the result. */
-export function useVoiceNote(onResult: (result: VoiceResult) => void) {
+/**
+ * One voice note: ask for the microphone, record, stop, and wait for the result.
+ * The result comes with her words, or with null if nothing listened for words.
+ */
+export function useVoiceNote(onResult: (result: VoiceResult, said: string | null, isOffline: boolean) => void) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [seconds, setSeconds] = useState(0);
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const hearing = useRef<Hearing | undefined>(undefined);
   const job = useRef<AbortController | null>(null);
   const isTiming = phase === 'recording' || phase === 'sample';
 
-  const start = async () => {
+  /** With followsWords it also turns her speech into words */
+  const start = async ({followsWords = false} = {}) => {
     job.current?.abort();
     const {signal} = (job.current = new AbortController());
+    hearing.current = undefined;
+    setSaid(null);
     setSeconds(0);
     setPhase('asking');
     try {
-      const started = await startRecording();
+      const [started, offline] = await Promise.all([startRecording(), followsWords && hearsOffline()]);
       // Cancel, or leaving the page, always turns the microphone off
       signal.addEventListener('abort', started.stop, {once: true});
       if (signal.aborted) return started.stop();
+      if (followsWords) {
+        const heard = startHearing(started.track, offline, setSaid);
+        hearing.current = heard;
+        if (heard) {
+          setSaid('');
+          setIsOffline(offline);
+          signal.addEventListener('abort', heard.cancel, {once: true});
+        }
+      }
       setRecording(started);
       setPhase('recording');
     } catch {
@@ -43,14 +62,16 @@ export function useVoiceNote(onResult: (result: VoiceResult) => void) {
 
   const stop = async () => {
     if (!isTiming) return;
+    const lastWords = hearing.current?.finish();
+    hearing.current = undefined;
     job.current?.abort();
     const {signal} = (job.current = new AbortController());
     setRecording(null);
     setPhase('working');
-    const result = await listen(signal);
+    const [result, words] = await Promise.all([listen(signal), lastWords ?? null]);
     if (signal.aborted) return;
     setPhase('idle');
-    onResult(result);
+    onResult(result, words, isOffline);
   };
 
   const startSample = () => {
@@ -91,7 +112,8 @@ export function useVoiceNote(onResult: (result: VoiceResult) => void) {
         lastSpoke = now;
       }
       // One short knock or tap is not speaking
-      if (spokenTicks >= 4 && now - lastSpoke >= QUIET_MS) {
+      const isDone = spokenTicks >= 4 && now - lastSpoke >= QUIET_MS;
+      if (isDone || hearing.current?.hasFailed()) {
         clearInterval(timer);
         void stopByItself();
       }
@@ -101,7 +123,7 @@ export function useVoiceNote(onResult: (result: VoiceResult) => void) {
 
   useEffect(() => () => job.current?.abort(), []);
 
-  return {isOn: phase !== 'idle', phase, seconds, recording, start, stop, cancel, startSample};
+  return {isOn: phase !== 'idle', phase, seconds, recording, said, isOffline, start, stop, cancel, startSample};
 }
 
 export type VoiceNote = ReturnType<typeof useVoiceNote>;

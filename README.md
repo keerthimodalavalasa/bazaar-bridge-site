@@ -2,7 +2,9 @@
 
 A home producer speaks one voice note, and Bazaar Bridge finds her a bulk buyer and writes a quote that covers her costs. This is the website for our GHCI 27 hackathon entry.
 
-**Everything here uses sample data.** Meena, the buyers and the prices are made up. No real speech service, buyer matching or pricing code is connected in this folder, and nothing is sent to anyone.
+**Everything here uses sample data.** Meena, the buyers and the prices are made up. No buyer matching or pricing code is connected in this folder, and no quote is sent to anyone.
+
+After the first voice note, visitors can say which button they want. If Hindi is downloaded in Chrome, that happens on the device. Otherwise Chrome and Edge do it on their own servers, so the voice goes there while the microphone is on. No key is needed. The first voice note always gives the sample.
 
 ## Run it
 
