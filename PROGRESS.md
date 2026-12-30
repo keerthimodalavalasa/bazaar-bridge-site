@@ -4,7 +4,7 @@ One line for each finished step: the step, the date, and anything left open.
 
 - Step 1, the project runs: 2026-12-27. Meena speaks Hindi, the buyer reads English. Nothing left open.
 - Step 2, start screen and microphone: 2026-12-27. The first screen has the text and microphone in the middle, as Keerthi asked. Open: a Hindi speaker must check src/data/words.ts.
-- Step 3, listening, read-back and unclear note: 2026-12-27. It also stops by itself about 2.5 seconds after she goes quiet, as Keerthi asked. Open: Hindi words need a check, not tested on a real phone, and Keerthi wants to choose the options by voice (not decided yet).
+- Step 3, listening, read-back and unclear note: 2026-12-27. It also stops by itself after she goes quiet, as Keerthi asked (5 seconds since the change below). Open: Hindi words need a check, not tested on a real phone, and Keerthi wants to choose the options by voice (not decided yet).
 - Step 4, product card and three buyers: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
 - Step 5, cost check and quote: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
 - Step 6, group order: 2026-12-27. Open: Hindi words need a check, not tested on a real phone.
@@ -13,3 +13,4 @@ One line for each finished step: the step, the date, and anything left open.
 - Step 9, final check: 2026-12-27. All automatic checks pass. Open, needs people: the whole story three times in a row, a Hindi speaker reads src/data/words.ts, a real microphone, a real phone and a screen reader.
 - Step 10, push to GitHub: not pushed yet. Needs the repository address and a clear yes.
 - Change after step 9: 2026-12-27. Keerthi asked for the microphone at every step. She taps it and speaks, and 5 seconds after she stops the page does what the main button does. It does not understand the words: a "no" also goes on. Real voice choices need the speech service (Sarvam or Chrome), and the team has not decided that.
+- Voice fix: 2026-12-30. The page reads aloud only in Hindi. On a computer without a Hindi voice, Chrome gets it from the internet: the first line can take about 10 seconds, and sometimes it does not come. Adding the Hindi voice in Windows avoids this. All automatic checks ran again and pass. Open: not heard by a person yet.

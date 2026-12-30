@@ -33,7 +33,10 @@ export function speak(line: Line, triesLeft = 1) {
   const voice = findHindiVoice();
   // Online voices can join the list a little later
   if (!voice && synth.getVoices().length > 0) {
-    synth.addEventListener('voiceschanged', tryAgain, {once: true});
+    const lookAgain = () => {
+      if (mine === current) speak(line, triesLeft);
+    };
+    synth.addEventListener('voiceschanged', lookAgain, {once: true});
     return;
   }
   const words = new SpeechSynthesisUtterance(line.hi);
