@@ -6,7 +6,7 @@ import type {FlowEvent, Step} from './flow';
 export type Command = FlowEvent | {type: 'play'} | {type: 'another'};
 
 // Chrome writes English words in Hindi letters too. A star means: any ending.
-const YES = 'हाँ, हा, जी, यस, एस, ओके, ठीक, सही, करेक्ट, राइट, आगे, नेक्स्ट, yes, yeah, ok, okay, correct, right, next, haan, ha, ji, theek, thik, sahi';
+const YES = 'हाँ, हा, जी, यस, येस, एस, ओके, ठीक, सही, करेक्ट, राइट, आगे, नेक्स्ट, yes, yeah, ok, okay, correct, right, next, haan, ha, ji, theek, thik, sahi';
 const NO = 'नहीं, नही, मत, नो, नॉट, गलत, रॉन्ग, no, not, don, wrong, nahi, nahin, mat, galat';
 const PLAY = 'सुन*, प्ले, लिसन, रिपीट, play, listen, repeat, sun*';
 const CHANGE = 'बदल*, चेंज, change, badal*';
