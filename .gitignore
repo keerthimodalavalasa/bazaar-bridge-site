@@ -16,3 +16,6 @@ setup.mjs
 .agents
 .claude
 skills-lock.json
+
+# Recordings of real people
+notes/

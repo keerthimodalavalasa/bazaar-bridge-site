@@ -3,33 +3,52 @@ import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astr
 import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findCommand, type Command} from './commands';
-import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
-import {firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
-import {MicNote, MicRefused, MicRow, Unsure} from './MicRow';
+import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, saleAt, type FlowEvent, type Moment} from './flow';
+import {nextQuestion} from './logic/note';
+import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
 import {MomentView} from './Moments';
+import {writeQuote} from './services/quote';
 import {speak, stop as stopSpeaking} from './services/speak';
+import {isConnected, sampleNote} from './services/voice';
+import {TypeNote} from './TypeNote';
 import {useVoiceNote} from './useVoiceNote';
-import {Action, Words} from './Words';
+import {Action, Note, Words} from './Words';
 import './styles/chat.css';
 
 const loadQuoteSheet = () => import('./QuoteSheet');
 const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
 
-function spokenLine({step, buyer}: Moment): Line | undefined {
+function spokenLine(moment: Moment): Line | undefined {
+  const {step, note, asked, costs, isUnclear, quoteText} = moment;
+  const sale = saleAt(moment);
+  const deal = dealAt(moment);
   switch (step) {
     case 'start':
-    case 'readback':
-    case 'unclear':
     case 'card':
-    case 'buyers':
-    case 'cost':
     case 'done':
-    case 'group':
-    case 'counter':
       return words[step].say;
+    case 'readback':
+      return sale && words.readback.say(sale.details);
+    case 'unclear':
+      return words.questions[nextQuestion(note?.details ?? {}) ?? 'product'];
+    case 'buyers':
+      return sale && (sale.matches.length > 0 ? words.buyers.say(sale.matches) : words.buyers.none(sale, deal?.check));
+    case 'ask':
+      return asked && words.ask.say(asked, isUnclear, costs);
+    case 'costs':
+      return deal && words.costs.say(deal.costs);
+    case 'cost':
+      return deal && words.cost.say(deal);
     case 'quote':
-      return words.quote.say(findBuyer(buyer).kgPerWeek);
+      return deal && quoteText && words.quote.say(words.quote.message(deal, quoteText));
+    case 'group': {
+      if (!deal?.group) return;
+      const [wants, why] = [words.group.wants(deal.group), words.group.why(deal.group)];
+      return {hi: `${wants.hi}। ${why.hi}`, en: `${wants.en}. ${why.en}`};
+    }
+    case 'counter':
+      return deal?.counter && words.counter.say(deal.counter);
   }
 }
 
@@ -43,55 +62,85 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   // The cost check stays the newest message while its quote is open
   const newest = now.step === 'listening' ? -1 : flow.moments.findLastIndex(isMessage);
   const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
+  // The quote belongs to the last cost check, and keeps it while the sheet closes
+  const costMoment = flow.moments.findLast(({step}) => step === 'cost');
+  const quoteDeal = costMoment && dealAt(costMoment);
+  const [isWriting, setIsWriting] = useState(false);
+  const writing = useRef<AbortController | null>(null);
   const openQuote = async () => {
+    const deal = dealAt(now);
+    if (isWriting || !deal?.buyer) return;
+    const {signal} = (writing.current = new AbortController());
+    setIsWriting(true);
     try {
-      await loadQuoteSheet();
+      const [text] = await Promise.all([now.quoteText ?? writeQuote(deal.details.product, deal.buyer.id, signal), loadQuoteSheet()]);
+      if (signal.aborted) return;
       setQuoteStatus('ready');
-      send({type: 'makeQuote'});
+      send({type: 'makeQuote', text});
     } catch {
-      setQuoteStatus('failed');
+      if (!signal.aborted) setQuoteStatus('failed');
+    } finally {
+      setIsWriting(false);
     }
   };
-  // The message where her words weren't clear, and the one where she wanted another price
+  // If she goes on to something else while it is written, the quote doesn't open over it
+  useEffect(() => () => writing.current?.abort(), [now]);
+  // The message where her words weren't clear
   const [unsureAbout, setUnsureAbout] = useState<{moment: Moment; said: string; line: Line}>();
-  const [anotherAt, setAnotherAt] = useState<Moment>();
   const askAgain = (said: string, isOffline: boolean) => {
     if (!said && !isOffline) return words.listening.noWords;
-    return now.step === 'buyers' ? words.buyers.which : words.listening.unsure;
+    const matches = saleAt(now)?.matches ?? [];
+    return now.step === 'buyers' && matches.length > 1 ? words.buyers.which(matches) : words.listening.unsure;
   };
 
-  // From the read-back on, she can say the button she wants. With the sample voice, or in a browser that
-  // can't turn speech into words, speaking does what the main button does.
+  // From the read-back on, she can say the button she wants. In a browser that can't turn speech into words,
+  // speaking does what the main button does.
   const nextEvent = mainEvent(flow);
-  const voice = useVoiceNote((result, said, isOffline) => {
-    if (now.step === 'listening') return send({type: result.status});
-    const command = said === null ? nextEvent : findCommand(now.step, said);
-    if (command) return follow(command);
-    const line = askAgain(said ?? '', isOffline);
-    setUnsureAbout({moment: now, said: said ?? '', line});
-    speak(line);
+  const asked = now.asked ?? (now.note && nextQuestion(now.note.details));
+  const voice = useVoiceNote({
+    asked,
+    onNote: (note) => {
+      // "No, not now" is an answer too, when the page asks about a low offer
+      const command = now.asked && note.perKg === undefined ? findCommand(now, note.said) : undefined;
+      if (command) follow(command);
+      else send({type: 'heard', note});
+    },
+    onWords: (said, isOffline) => {
+      const command = said === null ? nextEvent : findCommand(now, said, nextEvent);
+      if (command) return follow(command);
+      const line = askAgain(said ?? '', isOffline);
+      setUnsureAbout({moment: now, said: said ?? '', line});
+      speak(line);
+    },
   });
   function follow(command: Command) {
     if (command.type === 'play') return play();
-    if (command.type === 'another') return giveAnother();
     if (command.type === 'listen') return startNote();
     if (command.type === 'makeQuote') return void openQuote();
     send(command);
   }
-  const isRefused = voice.phase === 'refused';
+  const isStuck = voice.phase === 'stuck';
   const isUnsure = unsureAbout?.moment === now && !voice.isOn;
   const unsure = isUnsure && <Unsure line={unsureAbout.line} said={unsureAbout.said} />;
   const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
+
+  // Without a server that has a key, only the sample works, and the first screen says so
+  const [hasService, setHasService] = useState<boolean>();
+  useEffect(() => {
+    void isConnected().then(setHasService);
+  }, []);
+
+  // She may not read, so she also hears why it stopped
+  const problem = isStuck ? stuckLine(voice, now.asked !== undefined) : undefined;
+  useEffect(() => {
+    if (problem) speak(problem);
+  }, [problem]);
 
   const say = (line?: Line) => {
     voice.cancel(); // so the microphone doesn't hear the page
     if (line) speak(line);
   };
   const play = () => say(spokenLine(now));
-  const giveAnother = () => {
-    setAnotherAt(now);
-    say(words.counter.onlyThis);
-  };
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
@@ -107,12 +156,12 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     chat.scrollTop = chat.scrollHeight;
     // Astryx leaves 40px free above the microphone
     const room = chat.clientHeight - chat.lastElementChild!.clientHeight - 40;
-    if (isRefused || isUnsure || !message || message.offsetHeight <= room) return;
+    if (isStuck || isUnsure || !message || message.offsetHeight <= room) return;
     // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
     chat.dispatchEvent(new Event('scroll'));
     message.scrollIntoView({block: 'start'});
     chat.dispatchEvent(new Event('scroll'));
-  }, [now, isRefused, isUnsure]);
+  }, [now, isStuck, isUnsure]);
 
   // When the button she used goes away, the keyboard goes on from the new message or the microphone
   useEffect(() => {
@@ -137,6 +186,17 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     send({type: 'listen'});
     void voice.start();
   };
+  /** The same as a voice note, for people who can't or don't want to speak */
+  const typeNote = (text: string) => {
+    stopSpeaking();
+    send({type: 'listen'});
+    void voice.sendText(text);
+  };
+  const useSample = () => {
+    voice.cancel();
+    send({type: 'listen'});
+    send({type: 'heard', note: sampleNote});
+  };
   /** A tap on any button turns the microphone off first */
   const choose = (event: FlowEvent) => {
     voice.cancel();
@@ -146,8 +206,8 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   const tapMic = () => {
     stopSpeaking();
     setUnsureAbout(undefined);
-    if (voice.phase === 'recording' || voice.phase === 'sample') void voice.stop();
-    else if (voice.isOn && !isRefused) cancelSpeaking();
+    if (voice.phase === 'recording') void voice.stop();
+    else if (voice.isOn && !isStuck) cancelSpeaking();
     else if (nextEvent) void voice.start({followsWords: true});
     else startNote();
   };
@@ -156,20 +216,41 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     else voice.cancel();
   };
 
+  const takesNote = ['start', 'listening', 'unclear', 'ask'].includes(now.step);
+  const [isTyping, setIsTyping] = useState(false);
+
   const dock = (
     <div className="bb-dock">
-      {(isFirstScreen || (voice.isOn && now.step !== 'quote')) && (
+      {!isStuck && (isFirstScreen || (voice.isOn && now.step !== 'quote')) && (
         // It keeps its height, so the microphone doesn't move under her finger
         <div className="bb-hint">
-          {!flow.hasTapped && <Words line={words.mic.hint} weight="semibold" />}
-          <MicNote voice={voice} isFirstNote={now.step === 'listening'} />
+          {isFirstScreen && (
+            <div style={{visibility: voice.isOn ? 'hidden' : 'visible'}}>
+              <Words line={words.mic.hint} weight="semibold" />
+            </div>
+          )}
+          <MicNote voice={voice} />
+          {now.step === 'start' && hasService !== undefined && (
+            <Note line={hasService ? words.listening.sent : words.listening.notConnected} />
+          )}
         </div>
       )}
       <MicRow voice={voice} onTap={tapMic} onCancel={cancelSpeaking} ref={micRef} />
-      {isFirstScreen && (
-        <div style={{visibility: voice.isOn ? 'hidden' : 'visible'}}>
-          <Action line={words.start.tryUnclear} variant="ghost" onClick={() => send({type: 'unclear'})} />
-        </div>
+      {/* A typed note needs the service too, so without it the sample is here instead. A typed number doesn't. */}
+      {takesNote && hasService === false && !now.asked && !voice.isOn && (
+        <Action line={words.listening.useSample} variant="ghost" onClick={useSample} />
+      )}
+      {takesNote && (hasService !== false || now.asked) && (
+        <TypeNote
+          // A new message starts with an empty field. After a failed try her text is still there.
+          key={flow.moments.filter(isMessage).length}
+          isHidden={voice.isOn && !isStuck}
+          isOpen={isTyping}
+          onOpen={() => setIsTyping(true)}
+          isNumber={asked !== undefined && asked !== 'product'}
+          example={asked ? undefined : words.typing.example}
+          onSend={typeNote}
+        />
       )}
     </div>
   );
@@ -193,15 +274,15 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                 <MomentView
                   moment={moment}
                   isNewest={i === newest}
+                  main={nextEvent}
                   send={choose}
                   onSpeak={startNote}
                   onPlay={play}
-                  onAnother={giveAnother}
-                  wantsAnother={moment === anotherAt}
                   onOpenQuote={() => {
                     voice.cancel();
-                    return openQuote();
+                    void openQuote();
                   }}
+                  isWriting={isWriting}
                   quoteFailed={quoteStatus === 'failed'}
                   quoteButtonRef={quoteButtonRef}
                 />
@@ -215,22 +296,23 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
               </ChatMessage>
             </div>
           )}
-          {isRefused && now.step !== 'quote' && (
+          {problem && now.step !== 'quote' && (
             <div className="bb-enter">
               <ChatMessage sender="assistant">
                 <ChatMessageBubble width="100%">
-                  <MicRefused voice={voice} isMain={now.step === 'listening'} />
+                  <Stuck voice={voice} line={problem} onSample={now.asked ? undefined : useSample} />
                 </ChatMessageBubble>
               </ChatMessage>
             </div>
           )}
         </ChatMessageList>
       </ChatLayout>
-      {quoteStatus === 'ready' && (
+      {quoteStatus === 'ready' && quoteDeal && costMoment.quoteText && (
         <Suspense fallback={null}>
           <QuoteSheet
             isOpen={now.step === 'quote'}
-            buyer={findBuyer(now.buyer)}
+            deal={quoteDeal}
+            text={costMoment.quoteText}
             returnFocusRef={returnFocusRef}
             onListen={play}
             onSend={() => choose({type: 'send'})}

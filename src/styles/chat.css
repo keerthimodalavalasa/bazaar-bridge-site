@@ -58,6 +58,10 @@ body {
 }
 
 .bb-hint {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
   min-block-size: 48px;
   text-align: center;
 }
@@ -70,6 +74,15 @@ body {
   justify-items: center;
   gap: 8px;
   inline-size: 100%;
+}
+
+.bb-type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  text-align: start;
 }
 
 .bb-time {
@@ -155,11 +168,6 @@ body {
   inline-size: 100%;
 }
 
-/* Room for the microphone below, when this row is scrolled into view */
-.bb-last-row {
-  scroll-margin-block-end: 140px;
-}
-
 /* With very large text the price moves under the name */
 .bb-buyer {
   display: flex;
@@ -222,6 +230,23 @@ body {
   margin-inline: auto;
 }
 
+.bb-total {
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-block: 4px 8px;
+}
+
+.bb-quote-mic {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 8px;
+  background: var(--color-background-surface);
+  box-shadow: 0 24px var(--color-background-surface); /* covers the sheet's own edge below it */
+}
+
 .bb-center {
   text-align: center;
 }
@@ -232,7 +257,7 @@ body {
   gap: 8px;
 }
 
-/* One bar. Each part is as wide as its kilos. */
+/* One bar. Each part is as wide as its kilos, but a small part still has room for its words. */
 .bb-split {
   display: flex;
   gap: 2px;
@@ -243,13 +268,14 @@ body {
 
 .bb-split > li {
   flex-basis: 0;
-  min-inline-size: 0;
+  min-inline-size: 72px;
 }
 
 .bb-part {
   margin-block-end: 4px;
   padding-block: 8px;
   text-align: center;
+  white-space: nowrap;
   background: var(--color-background-muted);
 }
 

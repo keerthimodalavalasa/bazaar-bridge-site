@@ -1,11 +1,12 @@
 import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
-import {story, type Buyer} from './data/story';
+import type {BuyerId} from './data/story';
 import {words} from './data/words';
+import type {Match} from './logic/deal';
 import {Words} from './Words';
 
-function BuyerDetails({buyer, isBest}: {buyer: Buyer; isBest: boolean}) {
+function BuyerDetails({buyer, isBest}: {buyer: Match; isBest: boolean}) {
   const {best, name, needs, reason, pays} = words.buyers;
   return (
     <div className="bb-buyer">
@@ -26,12 +27,12 @@ function BuyerDetails({buyer, isBest}: {buyer: Buyer; isBest: boolean}) {
   );
 }
 
-/** Three buyers, one under another. She taps the one she likes. */
-export function Buyers({onChoose}: {onChoose?: (id: Buyer['id']) => void}) {
+/** Up to three buyers, one under another, best first. She taps the one she likes. */
+export function Buyers({matches, onChoose}: {matches: Match[]; onChoose?: (id: BuyerId) => void}) {
   const {name, needs, pays} = words.buyers;
   return (
     <div className="bb-buyers">
-      {story.buyers.map((buyer, i) => (
+      {matches.map((buyer, i) => (
         <div key={buyer.id} className="bb-enter">
           {onChoose ? (
             <ClickableCard

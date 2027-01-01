@@ -3,7 +3,6 @@ import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
-import {story} from './data/story';
 import {words} from './data/words';
 import {LandingMenu} from './LandingMenu';
 import {Phone} from './Phone';
@@ -12,7 +11,7 @@ import './styles/landing.css';
 
 const {landing} = words;
 const {how, no, real} = landing;
-const quote = words.quote.forBuyer(story.buyers[0]);
+const quote = words.quote.forBuyer(landing.quote);
 
 function TryDemo() {
   return <Button label={landing.tryDemo} href="#demo" variant="primary" size="lg" />;
@@ -36,23 +35,23 @@ function HowItWorks() {
         </li>
         <li>
           <Heading level={3}>{how.check}</Heading>
-          <Phone label={`${landing.sum}. ${words.cost.say.en}`}>
+          <Phone label={`${landing.sum}. ${landing.earns.en}`}>
             <ChatMessage sender="assistant">
               <ChatMessageBubble>
                 <Text as="p" display="block" size="lg" weight="bold">{landing.sum}</Text>
-                <Words line={words.cost.say} />
+                <Words line={landing.earns} />
               </ChatMessageBubble>
             </ChatMessage>
           </Phone>
         </li>
         <li>
           <Heading level={3}>{how.quote}</Heading>
-          <Phone label={`${quote.title}. ${quote.rows[2][1]}. ${quote.price[1]}.`}>
+          <Phone label={`${quote.title}. ${quote.quantity}. ${quote.price}.`}>
             <ChatMessage sender="assistant">
               <ChatMessageBubble>
                 <Text as="p" display="block" weight="semibold">{quote.title}</Text>
-                <Text as="p" display="block">{quote.rows[2][1]}</Text>
-                <Text as="p" display="block" size="lg" weight="bold">{quote.price[1]}</Text>
+                <Text as="p" display="block">{quote.quantity}</Text>
+                <Text as="p" display="block" size="lg" weight="bold">{quote.price}</Text>
               </ChatMessageBubble>
             </ChatMessage>
           </Phone>
@@ -114,7 +113,7 @@ export function Landing() {
             </ChatMessage>
             <ChatMessage sender="assistant">
               <ChatMessageBubble>
-                <Words line={words.cost.say} size="lg" weight="bold" />
+                <Words line={landing.earns} size="lg" weight="bold" />
               </ChatMessageBubble>
             </ChatMessage>
           </Phone>

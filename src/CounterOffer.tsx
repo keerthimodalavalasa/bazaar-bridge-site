@@ -1,37 +1,41 @@
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
-import {story} from './data/story';
 import {words} from './data/words';
+import type {Counter} from './logic/deal';
+import type {PriceCheck} from './logic/price';
 import {Words} from './Words';
 
-const {buyerAsks, resultPerKg, suggest, earnAtSuggested} = story.counter;
+type Props = {counter: Counter; check: PriceCheck; isAccepted?: boolean};
 
-/** The buyer's low price with its loss beside it. When she accepts, the price changes in the same place. */
-export function CounterOffer({isAccepted}: {isAccepted?: boolean}) {
-  const {asks, offered, suggest: suggestWords, why} = words.counter;
+/** The buyer's price with what it means for her. When she accepts, the price changes in the same place. */
+export function CounterOffer({counter, check, isAccepted}: Props) {
+  const {asks, offered, suggest, why} = words.counter;
+  const {result, rupees} = words.cost;
+  const isLoss = counter.atAsked.status === 'loss';
+  const isSamePrice = counter.suggest === counter.asks;
   return (
     <div className="bb-lines">
-      <Words line={isAccepted ? offered : asks} size="lg" weight="semibold" />
+      <Words line={isAccepted ? offered(counter) : asks(counter)} size="lg" weight="semibold" />
       {isAccepted ? (
         <div className="bb-result bb-ask">
           <div>
-            <del><Text color="secondary" size="lg">{`₹${buyerAsks}`}</Text></del>
+            {!isSamePrice && <del><Text color="secondary" size="lg">{rupees(counter.asks)}</Text></del>}
             <div className="bb-enter">
-              <Text size="3xl" weight="bold">{`₹${suggest}`}</Text>
+              <Text size="3xl" weight="bold">{rupees(counter.suggest)}</Text>
             </div>
           </div>
-          <Words line={words.cost.result(earnAtSuggested)} weight="semibold" />
+          <Words line={result(counter.profitAtSuggested)} weight="semibold" />
         </div>
       ) : (
         <>
-          <div className="bb-loss bb-ask">
-            <Text size="3xl" weight="bold">{`₹${buyerAsks}`}</Text>
-            <Icon icon="warning" size="lg" />
-            <Words line={words.cost.result(resultPerKg)} weight="semibold" />
+          <div className={isLoss ? 'bb-loss bb-ask' : 'bb-result bb-ask'}>
+            <Text size="3xl" weight="bold">{rupees(counter.asks)}</Text>
+            {isLoss && <Icon icon="warning" size="lg" />}
+            <Words line={result(counter.atAsked.profitPerKg)} weight="semibold" />
           </div>
           <div>
-            <Words line={suggestWords} size="xl" weight="bold" />
-            <Words line={why} />
+            <Words line={suggest(counter)} size="xl" weight="bold" />
+            <Words line={why(check)} />
           </div>
         </>
       )}
