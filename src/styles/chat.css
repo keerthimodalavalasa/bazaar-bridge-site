@@ -168,11 +168,6 @@ body {
   inline-size: 100%;
 }
 
-/* Room for the microphone below, when this row is scrolled into view */
-.bb-last-row {
-  scroll-margin-block-end: 140px;
-}
-
 /* With very large text the price moves under the name */
 .bb-buyer {
   display: flex;

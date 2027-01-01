@@ -1,21 +1,25 @@
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
 import {words} from './data/words';
-import type {Deal} from './logic/deal';
+import type {Counter} from './logic/deal';
+import type {PriceCheck} from './logic/price';
 import {Words} from './Words';
 
-/** The buyer's low price with what it means for her. When she accepts, the price changes in the same place. */
-export function CounterOffer({deal: {counter, check}, isAccepted}: {deal: Deal; isAccepted?: boolean}) {
+type Props = {counter: Counter; check: PriceCheck; isAccepted?: boolean};
+
+/** The buyer's price with what it means for her. When she accepts, the price changes in the same place. */
+export function CounterOffer({counter, check, isAccepted}: Props) {
   const {asks, offered, suggest, why} = words.counter;
   const {result, rupees} = words.cost;
   const isLoss = counter.atAsked.status === 'loss';
+  const isSamePrice = counter.suggest === counter.asks;
   return (
     <div className="bb-lines">
       <Words line={isAccepted ? offered(counter) : asks(counter)} size="lg" weight="semibold" />
       {isAccepted ? (
         <div className="bb-result bb-ask">
           <div>
-            <del><Text color="secondary" size="lg">{rupees(counter.asks)}</Text></del>
+            {!isSamePrice && <del><Text color="secondary" size="lg">{rupees(counter.asks)}</Text></del>}
             <div className="bb-enter">
               <Text size="3xl" weight="bold">{rupees(counter.suggest)}</Text>
             </div>

@@ -2,7 +2,8 @@
 // If that fails the page says so and offers the sample. It never uses the sample by itself.
 import {sampleDetails} from '../data/story';
 import {words} from '../data/words';
-import type {Heard, Question} from '../logic/note';
+import {shortHeard, type Asked} from '../logic/amount';
+import type {Heard} from '../logic/note';
 
 const ROUTE = '/api/note';
 
@@ -17,7 +18,10 @@ export async function isConnected(): Promise<boolean> {
 }
 
 /** A recorded clip or typed text. With asked, it is the answer to that question. */
-export async function understand(note: Blob | string, asked: Question | undefined, signal: AbortSignal): Promise<Heard> {
+export async function understand(note: Blob | string, asked: Asked | undefined, signal: AbortSignal): Promise<Heard> {
+  // A typed number needs no service
+  const short = typeof note === 'string' ? shortHeard(note, asked) : undefined;
+  if (short) return short;
   const answer = await fetch(asked ? `${ROUTE}?asked=${asked}` : ROUTE, {
     method: 'POST',
     headers: {'content-type': typeof note === 'string' ? 'text/plain' : note.type || 'audio/webm'},

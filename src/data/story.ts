@@ -1,5 +1,6 @@
 // The people and numbers that are made up: SAMPLE DATA. Sums on them are done in src/logic.
 import type {Details, Kind} from '../logic/note.ts';
+import type {Costs} from '../logic/price.ts';
 
 /** Meena's own note. The demo uses it when the voice service can't be reached. */
 export const sampleDetails: Details = {
@@ -9,8 +10,8 @@ export const sampleDetails: Details = {
 };
 export const sellerName = 'Meena';
 
-/** Until the page asks for her own costs */
-export const sampleCosts = {makePerKg: 140, deliverPerKg: 15};
+/** Only for the sample note. Everyone else is asked for her own costs. */
+export const sampleCosts: Costs = {makePerKg: 140, deliverPerKg: 15, isSample: true};
 
 export type BuyerId = 'canteen' | 'hostel' | 'hotel' | 'women' | 'sweets' | 'store';
 export type Buyer = {

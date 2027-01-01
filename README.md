@@ -6,9 +6,13 @@ A home producer speaks one voice note, and Bazaar Bridge finds her a bulk buyer 
 
 **The first voice note is real.** She speaks or types what she makes, in Hindi or English. The page reads back the product, the kilos and the price, and asks one question if something is missing.
 
-**Every screen after it uses her numbers.** Plain code finds buyers for her product who pay her price, works out what she earns, shares a big order with other producers, and suggests an answer when a buyer asks for less. Below her safe price there is no quote: the page warns her and suggests a price that is safe.
+**Every screen after it uses her numbers.** Plain code finds buyers for her product who pay her price, and shares a big order with other producers.
 
-**The people around her are sample data.** The buyers, her costs and the other producers are made up, and no quote is sent to anyone. The page doesn't ask for her own costs yet, and it says so.
+**It asks what one kilo costs her.** First making it, then delivering it, by voice or typed. She can also say what a whole batch costs, such as "20 kilos for ₹2,800", and plain code divides it. Both numbers are read back, and she confirms them before she sees a profit. Below her safe price there is no quote: the page warns her and suggests a price that is safe, or says that no buyer pays one.
+
+**It answers a buyer who asks for less.** She says or types what the buyer offers, and the page works out what to answer.
+
+**The people around her are sample data.** The buyers and the other producers are made up, and no quote is sent to anyone. Only the sample note comes with sample costs, and the page says so.
 
 ## How a note is understood
 
@@ -18,15 +22,17 @@ A home producer speaks one voice note, and Bazaar Bridge finds her a bulk buyer 
 4. Plain code in `src/logic/note.ts` checks that each number and the product name are really in her words. Anything else is dropped, and the page asks for it. An answer with only a number, such as "180", doesn't need the second model.
 5. She confirms the read-back before anything else happens.
 
+Her costs and a buyer's offer work the same way, in `src/logic/amount.ts`. A simple answer such as "₹140" needs no second model, and a typed one needs no internet. If the amount isn't clear, or is for a trip or a packet, the page asks again and gives an example.
+
 If the service can't be reached, the page says so and offers the sample, labelled as the sample.
 
 ## How the money is worked out
 
 No AI model calculates or changes a price. These rules are in `src/logic/price.ts` and `src/logic/deal.ts`, and the tests cover them.
 
-- **Safe price:** her cost for one kilo, plus at least ₹10 profit.
+- **Safe price:** her own cost for one kilo, making plus delivery, and at least ₹10 profit.
 - **Buyers:** only those who want her product and pay her price. They are scored out of 100: 50 for how much of her week they take, 30 for how near they are, and 20 for how far above her price they can go.
-- **Counter-offer:** halfway between her price and the lowest she can take, rounded up to ₹5. It is never below her safe price.
+- **Counter-offer:** halfway between her price and the lowest she can take, rounded up to ₹5. It is never below her safe price. If the buyer offers her price or more, the answer is yes.
 - **Shared order:** her kilos first, then the other producers. If some kilos are missing, the page says how many.
 
 ## Where her voice goes
@@ -49,8 +55,8 @@ Without a key you can see the sample story. For real voice notes, copy `env.exam
 
 ## Tests
 
-- `npm test` checks the note logic, the prices, the order of the screens and the server route. It needs no key.
-- `npm run check:notes` sends 20 typed test notes to Sarvam AI and counts the right answers. It needs a key. Real recordings can be added, as `scripts/check-notes.ts` explains.
+- `npm test` checks the note logic, her costs, the prices, the order of the screens and the server route. It needs no key.
+- `npm run check:notes` sends 20 typed test notes and 17 answers about money to Sarvam AI and counts the right answers. It needs a key. Real recordings can be added, as `scripts/check-notes.ts` explains.
 
 ## Made with
 

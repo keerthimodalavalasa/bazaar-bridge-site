@@ -1,6 +1,15 @@
 // All the sums about money. No AI here, and no sums in the screens.
 
-export type Costs = {makePerKg: number; deliverPerKg: number};
+export type Costs = {
+  makePerKg: number;
+  deliverPerKg: number;
+  /** From the sample story, not from her */
+  isSample?: boolean;
+};
+
+/** Has she said both? */
+export const hasAllCosts = (costs?: Partial<Costs>): costs is Costs =>
+  costs?.makePerKg !== undefined && costs.deliverPerKg !== undefined;
 
 /** She should keep at least this much on every kilo */
 export const MIN_PROFIT = 10;

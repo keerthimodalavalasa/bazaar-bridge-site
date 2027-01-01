@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {buyers, sampleDetails} from '../src/data/story.ts';
-import {findGroup, makeDeal} from '../src/logic/deal.ts';
+import {findBuyers, findGroup, findSale, makeDeal, sampleOffer} from '../src/logic/deal.ts';
 import {KINDS, type Details} from '../src/logic/note.ts';
 import {checkPrice, counterOffer} from '../src/logic/price.ts';
 
@@ -11,19 +11,18 @@ const mango = (pricePerKg: number, kgPerWeek = 20): Details => ({...sampleDetail
 const lemon: Details = {product: {hi: 'नींबू का अचार', en: 'Lemon pickle', kind: 'lemon_pickle'}, kgPerWeek: 10, pricePerKg: 165};
 
 test('mango pickle, 20 kg, ₹180: the canteen is first, she earns ₹25 a kilo and ₹500 in all', () => {
-  const {matches} = makeDeal(mango(180));
+  const matches = findBuyers(mango(180));
   assert.deepEqual(matches.map(({id, reason}) => [id, reason]), [
     ['canteen', 'takesAll'], ['hostel', 'paysPrice'], ['hotel', 'paysMostFar'],
   ]);
-  const deal = makeDeal(mango(180), matches[0].id, costs);
+  const deal = makeDeal(findSale(mango(180), matches[0].id), costs);
   assert.deepEqual([deal.check.status, deal.check.profitPerKg, deal.kg, deal.profitPerWeek], ['safe', 25, 20, 500]);
 });
 
 test('lemon pickle, 10 kg, ₹165: the working women hostel is first, she earns ₹30 a kilo and ₹300 in all', () => {
   const lemonCosts = {makePerKg: 120, deliverPerKg: 15};
-  const {matches} = makeDeal(lemon, undefined, lemonCosts);
-  assert.equal(matches[0].id, 'women');
-  const deal = makeDeal(lemon, 'women', lemonCosts);
+  assert.equal(findBuyers(lemon)[0].id, 'women');
+  const deal = makeDeal(findSale(lemon, 'women'), lemonCosts);
   assert.deepEqual([deal.check.profitPerKg, deal.profitPerWeek], [30, 300]);
 });
 
@@ -40,8 +39,18 @@ test('paise add up without small errors', () => {
 
 test('a buyer offers ₹150 on ₹180: answer with ₹175', () => {
   assert.equal(counterOffer(150, 180, costs), 175);
-  const {counter} = makeDeal(mango(180), 'canteen', costs);
-  assert.deepEqual([counter.asks, counter.atAsked.profitPerKg, counter.suggest, counter.profitAtSuggested], [150, -5, 175, 20]);
+  const {counter} = makeDeal(findSale(mango(180), 'canteen'), costs, 150);
+  assert.deepEqual([counter?.asks, counter?.atAsked.profitPerKg, counter?.suggest, counter?.profitAtSuggested], [150, -5, 175, 20]);
+  assert.equal(sampleOffer(180), 150);
+});
+
+test('a buyer who offers her price or more gets a yes, not a lower price', () => {
+  assert.equal(counterOffer(180, 180, costs), 180);
+  assert.equal(counterOffer(185, 180, costs), 185);
+});
+
+test('without an offer there is no counter-offer', () => {
+  assert.equal(makeDeal(findSale(mango(180), 'canteen'), costs).counter, undefined);
 });
 
 test('the counter-offer is always safe, and never below the offer or above a safe price of hers', () => {
@@ -71,14 +80,13 @@ test('no group order when its price is not safe for her, or when she can fill it
 });
 
 test('she never sells more than she makes, or more than the buyer needs', () => {
-  assert.equal(makeDeal(mango(180, 12), 'canteen').kg, 12);
-  assert.equal(makeDeal(mango(180, 50), 'canteen').kg, 20);
+  assert.equal(findSale(mango(180, 12), 'canteen').kg, 12);
+  assert.equal(findSale(mango(180, 50), 'canteen').kg, 20);
 });
 
-test('a price that nobody pays gives the most a buyer pays, but only if that is safe for her', () => {
-  const high = makeDeal(mango(300), undefined, costs);
-  assert.deepEqual([high.matches.length, high.isWanted, high.mostPaid], [0, true, 190]);
-  assert.equal(makeDeal(mango(300), undefined, {makePerKg: 200, deliverPerKg: 15}).mostPaid, undefined);
+test('a price that nobody pays gives the most a buyer pays', () => {
+  const {matches, most} = findSale(mango(300));
+  assert.deepEqual([matches.length, most], [0, 190]);
 });
 
 test('every kind has two or more sample buyers, except "other"', () => {
@@ -86,5 +94,5 @@ test('every kind has two or more sample buyers, except "other"', () => {
     const count = buyers.filter(({paysUpTo}) => paysUpTo[kind] !== undefined).length;
     assert.ok(kind === 'other' ? count === 0 : count >= 2, `${kind}: ${count}`);
   }
-  assert.equal(makeDeal({...mango(100), product: {hi: 'शहद', en: 'Honey', kind: 'other'}}).isWanted, false);
+  assert.equal(findSale({...mango(100), product: {hi: 'शहद', en: 'Honey', kind: 'other'}}).most, 0);
 });

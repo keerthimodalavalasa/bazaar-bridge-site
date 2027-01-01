@@ -3,7 +3,7 @@
 //   POST  takes a recorded clip or typed text, and gives back her words and the details in them
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import type {Plugin} from 'vite';
-import {QUESTIONS} from '../src/logic/note.ts';
+import {ASKED} from '../src/logic/amount.ts';
 import {ServiceError, understand} from './sarvam.ts';
 
 const MAX_CLIP_BYTES = 3_000_000; // 30 seconds of speech is well below this
@@ -44,7 +44,7 @@ export function noteRoute(key: string | undefined, send?: typeof fetch) {
       const body = await readBody(request, isText ? MAX_TEXT_BYTES : MAX_CLIP_BYTES);
       if (!body) return reply(413, {error: 'size'});
       const asks = new URL(request.url ?? '/', 'http://localhost').searchParams.get('asked');
-      const asked = QUESTIONS.find((question) => question === asks);
+      const asked = ASKED.find((question) => question === asks);
       const note = isText ? body.toString('utf8') : new Blob([body], {type});
       reply(200, await understand(note, {key, asked, fetch: send}));
     } catch (problem) {

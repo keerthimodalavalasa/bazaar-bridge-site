@@ -55,6 +55,19 @@ test('"180" after the price question needs no chat model', async (t) => {
   assert.equal(calls.length, 1);
 });
 
+test('a cost is read by the chat model only when the answer is not short, and a made-up amount is dropped', async (t) => {
+  const amount = (rupees: number) => ({choices: [{message: {content: JSON.stringify({rupees, rupees_for: 'not_said', kilos: null})}}]});
+  let reply = amount(95);
+  const {calls, post} = await start(t, KEY, () => json(reply));
+  const ask = async (said: string) => (await post(said, 'text/plain', '?asked=make')).json();
+  assert.deepEqual(await ask('140 रुपये'), {said: '140 रुपये', details: {}, perKg: 140});
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await ask('आम और तेल मिलाकर 95 रुपये'), {said: 'आम और तेल मिलाकर 95 रुपये', details: {}, perKg: 95});
+  assert.match(String(calls[0].body), /make one kilo/);
+  reply = amount(99);
+  assert.deepEqual(await ask('आम और तेल मिलाकर 95 रुपये'), {said: 'आम और तेल मिलाकर 95 रुपये', details: {}});
+});
+
 test('silence gives no details and no made-up words', async (t) => {
   const {calls, post} = await start(t, KEY, () => json({transcript: ''}));
   assert.deepEqual(await (await post(new Blob(['sound']), 'audio/webm')).json(), {said: '', details: {}});

@@ -1,16 +1,16 @@
 // What each moment of the chat looks like. Only the newest one has buttons.
-import {useEffect, useRef, type ReactNode, type Ref} from 'react';
+import type {ReactNode, Ref} from 'react';
 import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Text} from '@astryxdesign/core/Text';
 import {words} from './data/words';
 import {Buyers} from './Buyers';
-import {CostCheck} from './CostCheck';
+import {CostCheck, HerCosts} from './CostCheck';
 import {CounterOffer} from './CounterOffer';
-import {betterPrice, buyerPays, dealAt, type FlowEvent, type Moment} from './flow';
+import {betterPrice, buyerPays, dealAt, saleAt, type FlowEvent, type Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
-import type {Counter} from './logic/deal';
+import {sampleOffer} from './logic/deal';
 import {nextQuestion} from './logic/note';
 import {ProductCard} from './ProductCard';
 import {Action, Note, Words} from './Words';
@@ -23,9 +23,6 @@ type Props = {
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
-  /** She wants to give another price */
-  onAnother: () => void;
-  wantsAnother: boolean;
   onOpenQuote: () => Promise<void>;
   quoteFailed: boolean;
   quoteButtonRef: Ref<HTMLButtonElement>;
@@ -40,32 +37,50 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
   );
 }
 
-type CounterProps = Pick<Props, 'send' | 'onAnother' | 'wantsAnother'> & {counter: Counter};
-
-function CounterButtons({counter, send, onAnother, wantsAnother}: CounterProps) {
-  const lastRow = useRef<HTMLDivElement>(null);
-  const {offer, another, onlyThis, noThanks} = words.counter;
-
-  // The new line pushes the buttons down, so keep them in view
-  useEffect(() => {
-    if (wantsAnother) lastRow.current?.scrollIntoView({block: 'nearest'});
-  }, [wantsAnother]);
-
+/** One question about money. She answers by voice or by typing, and the clearest answers also have a button. */
+function AskMoney({moment, isNewest, send, onPlay}: Pick<Props, 'moment' | 'isNewest' | 'send' | 'onPlay'>) {
+  const {asked, costs, isUnclear, note, said} = moment;
+  if (!asked) return null;
+  const {question, hint, example} = words.ask[asked];
+  const sample = sampleOffer(note?.details.pricePerKg ?? 0);
+  const play = <Action line={words.readback.play} onClick={onPlay} />;
   return (
-    <>
-      <div role="status">{wantsAnother && <Words line={onlyThis(counter)} weight="semibold" />}</div>
-      <Action line={offer(counter)} variant="primary" onClick={() => send({type: 'offer'})} />
-      <div className="bb-pair bb-last-row" ref={lastRow}>
-        <Action line={another} onClick={onAnother} />
-        <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
+    <Message
+      buttons={
+        isNewest && (
+          <>
+            {asked === 'deliver' && <Action line={words.ask.noCost} onClick={() => send({type: 'answer', perKg: 0})} />}
+            {asked === 'offer' ? (
+              <>
+                <Action line={words.ask.sampleOffer(sample)} onClick={() => send({type: 'answer', perKg: sample})} />
+                <div className="bb-pair">
+                  <Action line={words.group.notNow} onClick={() => send({type: 'notNow'})} />
+                  {play}
+                </div>
+              </>
+            ) : (
+              play
+            )}
+          </>
+        )
+      }>
+      <div className="bb-lines">
+        {isUnclear && <Words line={words.ask.notClear} />}
+        {!isUnclear && asked === 'deliver' && costs?.makePerKg !== undefined && (
+          <Words line={words.ask.made(costs.makePerKg)} size="xl" weight="bold" />
+        )}
+        <Words line={question} size="lg" weight="semibold" />
+        <Words line={isUnclear ? example : hint} />
+        {said && <Note line={words.listening.heard(said)} />}
       </div>
-    </>
+    </Message>
   );
 }
 
 export function MomentView(props: Props) {
-  const {moment, isNewest, main, send, onSpeak, onPlay, onAnother, wantsAnother, onOpenQuote, quoteFailed, quoteButtonRef} = props;
+  const {moment, isNewest, main, send, onSpeak, onPlay, onOpenQuote, quoteFailed, quoteButtonRef} = props;
   const {note} = moment;
+  const sale = saleAt(moment);
   const deal = dealAt(moment);
   const newPrice = betterPrice(moment);
   switch (moment.step) {
@@ -80,7 +95,7 @@ export function MomentView(props: Props) {
       );
 
     case 'readback':
-      if (!note || !deal) return null;
+      if (!note || !sale) return null;
       return (
         <Message
           buttons={
@@ -93,9 +108,9 @@ export function MomentView(props: Props) {
             )
           }>
           <div className="bb-lines">
-            <Words line={deal.details.product} size="xl" weight="semibold" />
-            <Words line={words.readback.quantity(deal.details.kgPerWeek)} size="xl" weight="semibold" />
-            <Words line={words.readback.price(deal.details.pricePerKg)} size="3xl" weight="bold" />
+            <Words line={sale.details.product} size="xl" weight="semibold" />
+            <Words line={words.readback.quantity(sale.details.kgPerWeek)} size="xl" weight="semibold" />
+            <Words line={words.readback.price(sale.details.pricePerKg)} size="3xl" weight="bold" />
             <Note line={note.isSample ? words.readback.sample : words.listening.heard(note.said)} />
           </div>
         </Message>
@@ -112,13 +127,13 @@ export function MomentView(props: Props) {
       );
 
     case 'card':
-      if (!deal) return null;
+      if (!sale) return null;
       return (
         <ChatMessage sender="assistant">
           <ChatMessageBubble variant="ghost" width="100%">
             <Words line={words.card.say} size="lg" weight="semibold" />
           </ChatMessageBubble>
-          <ProductCard {...deal.details} />
+          <ProductCard {...sale.details} />
           {isNewest && (
             <div className="bb-buttons">
               <Action line={words.card.find} variant="primary" onClick={() => send({type: 'showBuyers'})} />
@@ -128,8 +143,8 @@ export function MomentView(props: Props) {
       );
 
     case 'buyers':
-      if (!deal) return null;
-      if (deal.matches.length === 0) {
+      if (!sale) return null;
+      if (sale.matches.length === 0) {
         return (
           <Message
             buttons={
@@ -142,7 +157,7 @@ export function MomentView(props: Props) {
                 </>
               )
             }>
-            <Words line={words.buyers.none(deal)} size="lg" weight="semibold" />
+            <Words line={words.buyers.none(sale, deal?.check)} size="lg" weight="semibold" />
           </Message>
         );
       }
@@ -150,11 +165,32 @@ export function MomentView(props: Props) {
         <ChatMessage sender="assistant">
           <div className="bb-enter">
             <ChatMessageBubble variant="ghost" width="100%">
-              <Words line={words.buyers.show(deal.matches.length)} size="lg" weight="semibold" />
+              <Words line={words.buyers.show(sale.matches.length)} size="lg" weight="semibold" />
             </ChatMessageBubble>
           </div>
-          <Buyers matches={deal.matches} onChoose={isNewest ? (buyer) => send({type: 'choose', buyer}) : undefined} />
+          <Buyers matches={sale.matches} onChoose={isNewest ? (buyer) => send({type: 'choose', buyer}) : undefined} />
         </ChatMessage>
+      );
+
+    case 'ask':
+      return <AskMoney moment={moment} isNewest={isNewest} send={send} onPlay={onPlay} />;
+
+    case 'costs':
+      if (!deal) return null;
+      return (
+        <Message
+          buttons={
+            isNewest && (
+              <>
+                <Action line={words.readback.yes} variant="primary" onClick={() => send({type: 'confirm'})} />
+                <Action line={words.costs.change} onClick={() => send({type: 'changeCosts'})} />
+                <Action line={words.readback.play} onClick={onPlay} />
+              </>
+            )
+          }>
+          <HerCosts costs={deal.costs} />
+          {moment.said && <Note line={words.listening.heard(moment.said)} />}
+        </Message>
       );
 
     case 'cost':
@@ -162,21 +198,25 @@ export function MomentView(props: Props) {
       return (
         <Message
           buttons={
-            isNewest && newPrice !== undefined ? (
-              <Action
-                line={buyerPays(moment, newPrice) ? words.cost.usePrice(newPrice) : words.cost.payers(newPrice)}
-                variant="primary"
-                onClick={() => send({type: 'usePrice'})}
-              />
-            ) : isNewest && (
+            isNewest && (
               <>
-                <Action line={words.cost.makeQuote} variant="primary" clickAction={onOpenQuote} ref={quoteButtonRef} />
+                {newPrice !== undefined && (
+                  <Action
+                    line={buyerPays(moment, newPrice) ? words.cost.usePrice(newPrice) : words.cost.payers(newPrice)}
+                    variant="primary"
+                    onClick={() => send({type: 'usePrice'})}
+                  />
+                )}
+                {deal.check.status === 'safe' && (
+                  <Action line={words.cost.makeQuote} variant="primary" clickAction={onOpenQuote} ref={quoteButtonRef} />
+                )}
                 {quoteFailed && (
                   <div className="bb-loss" role="alert">
                     <Icon icon="warning" size="lg" />
                     <Words line={words.quote.noInternet} weight="semibold" />
                   </div>
                 )}
+                <Action line={words.costs.change} onClick={() => send({type: 'changeCosts'})} />
               </>
             )
           }>
@@ -216,13 +256,26 @@ export function MomentView(props: Props) {
         </Message>
       );
 
-    case 'counter':
-      if (!deal) return null;
+    case 'counter': {
+      if (!deal?.counter) return null;
+      const {offer, another, noThanks} = words.counter;
       return (
-        <Message buttons={isNewest && <CounterButtons counter={deal.counter} send={send} onAnother={onAnother} wantsAnother={wantsAnother} />}>
-          <CounterOffer deal={deal} isAccepted={moment.isAccepted} />
+        <Message
+          buttons={
+            isNewest && (
+              <>
+                <Action line={offer(deal.counter)} variant="primary" onClick={() => send({type: 'offer'})} />
+                <div className="bb-pair">
+                  <Action line={another} onClick={() => send({type: 'another'})} />
+                  <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
+                </div>
+              </>
+            )
+          }>
+          <CounterOffer counter={deal.counter} check={deal.check} isAccepted={moment.isAccepted} />
         </Message>
       );
+    }
 
     default:
       return null;

@@ -1,7 +1,9 @@
 // The order of the screens. Screens only read from here.
-import type {BuyerId} from './data/story.ts';
-import {makeDeal, type Deal} from './logic/deal.ts';
+import {sampleCosts, type BuyerId} from './data/story.ts';
+import type {MoneyQuestion} from './logic/amount.ts';
+import {findSale, makeDeal, type Deal, type Sale} from './logic/deal.ts';
 import {isComplete, type Heard} from './logic/note.ts';
+import {hasAllCosts, type Costs} from './logic/price.ts';
 
 export type Step =
   | 'start'
@@ -10,6 +12,8 @@ export type Step =
   | 'unclear'
   | 'card'
   | 'buyers'
+  | 'ask' // one question about money
+  | 'costs' // her two costs, read back
   | 'cost'
   | 'quote'
   | 'done'
@@ -19,10 +23,11 @@ export type Step =
 export type FlowEvent =
   | {type: 'listen'} // she taps the microphone
   | {type: 'back'} // Cancel while listening, or close the quote
-  | {type: 'heard'; note: Heard} // what her note says
-  | {type: 'confirm' | 'showBuyers' | 'makeQuote' | 'send'}
+  | {type: 'heard'; note: Heard} // what her note or her answer says
+  | {type: 'answer'; perKg: number} // a button that answers the question about money
+  | {type: 'confirm' | 'showBuyers' | 'changeCosts' | 'makeQuote' | 'send'}
   | {type: 'usePrice'} // she takes the price that the page suggests, because hers doesn't work
-  | {type: 'biggerOrder' | 'join' | 'notNow' | 'lowerPrice' | 'offer' | 'noThanks'}
+  | {type: 'biggerOrder' | 'join' | 'notNow' | 'lowerPrice' | 'another' | 'offer' | 'noThanks'}
   | {type: 'choose'; buyer: BuyerId};
 
 /** One entry in the chat. The last one is the screen she is on. */
@@ -31,6 +36,16 @@ export type Moment = {
   buyer?: BuyerId;
   /** Her words, and the details she gave so far */
   note?: Heard;
+  /** What one kilo costs her, as far as she has said */
+  costs?: Partial<Costs>;
+  /** The question about money that she answers now */
+  asked?: MoneyQuestion;
+  /** Her last answer about money, in her words */
+  said?: string;
+  /** That answer had no clear amount in it, so the same question comes again */
+  isUnclear?: boolean;
+  /** What the buyer offers for one kilo */
+  offered?: number;
   /** She accepted the counter-offer */
   isAccepted?: boolean;
 };
@@ -52,30 +67,81 @@ const next: Record<Step, Partial<Record<FlowEvent['type'], Step>>> = {
   readback: {confirm: 'card'},
   unclear: {},
   card: {showBuyers: 'buyers'},
-  buyers: {choose: 'cost'},
-  cost: {makeQuote: 'quote'},
+  buyers: {choose: 'ask'},
+  ask: {notNow: 'done'},
+  costs: {confirm: 'cost', changeCosts: 'ask'},
+  cost: {makeQuote: 'quote', changeCosts: 'ask'},
   quote: {send: 'done'},
-  done: {biggerOrder: 'group', lowerPrice: 'counter'},
-  group: {join: 'counter', notNow: 'done'},
-  counter: {offer: 'done', noThanks: 'done'},
+  done: {biggerOrder: 'group', lowerPrice: 'ask'},
+  group: {join: 'ask', notNow: 'done'},
+  counter: {offer: 'done', another: 'ask', noThanks: 'done'},
 };
 
-/** All the numbers for a screen, worked out from her own note */
-export const dealAt = ({note, buyer}: Moment): Deal | undefined =>
-  note && isComplete(note.details) ? makeDeal(note.details, buyer) : undefined;
+/** Who can buy it. This needs only her note. */
+export const saleAt = ({note, buyer}: Moment): Sale | undefined =>
+  note && isComplete(note.details) ? findSale(note.details, buyer) : undefined;
 
-/** The price to use instead, when nobody pays hers or when it isn't safe for her */
+/** All the numbers about money. They need her note and both of her costs. */
+export function dealAt(moment: Moment): Deal | undefined {
+  const sale = saleAt(moment);
+  return sale && hasAllCosts(moment.costs) ? makeDeal(sale, moment.costs, moment.offered) : undefined;
+}
+
+/** The price to use instead, when nobody pays hers or when it isn't safe for her. None, if no buyer pays a safe price. */
 export function betterPrice(moment: Moment): number | undefined {
-  const deal = dealAt(moment);
-  if (moment.step === 'buyers') return deal?.mostPaid;
-  if (moment.step === 'cost' && deal && deal.check.status !== 'safe') return deal.check.lowestSafe;
+  const sale = saleAt(moment);
+  const check = dealAt(moment)?.check;
+  if (!sale || sale.most < (check?.lowestSafe ?? 1)) return;
+  if (moment.step === 'buyers' && sale.matches.length === 0) return sale.most;
+  if (moment.step === 'cost' && check && check.status !== 'safe') return check.lowestSafe;
 }
 
 /** Does the buyer she chose pay that price too? */
-export const buyerPays = (moment: Moment, pricePerKg: number) => (dealAt(moment)?.buyer?.paysUpTo ?? 0) >= pricePerKg;
+export const buyerPays = (moment: Moment, pricePerKg: number) => (saleAt(moment)?.buyer?.paysUpTo ?? 0) >= pricePerKg;
 
 const withPrice = (note: Heard | undefined, pricePerKg: number): Heard | undefined =>
   note && {...note, details: {...note.details, pricePerKg}};
+
+/** Her costs for this product, if she has already said them. She still confirms them again. */
+function knownCosts(moments: Moment[], {isSample, details}: Heard): Costs | undefined {
+  const told = moments.findLast(({costs}) => hasAllCosts(costs));
+  const name = ({product}: Heard['details']) => product?.en.toLowerCase();
+  if (isSample || !told?.note || !hasAllCosts(told.costs) || told.costs.isSample) return;
+  return name(told.note.details) === name(details) ? told.costs : undefined;
+}
+
+/** Making, then delivery, then both read back. A buyer's offer goes straight to the answer. */
+function afterAnswer({buyer, note, costs, asked}: Moment, perKg: number | undefined, said?: string): Moment {
+  const kept = {buyer, note, costs, said};
+  if (perKg === undefined) return {...kept, step: 'ask', asked, isUnclear: true};
+  if (asked === 'make') return {...kept, step: 'ask', asked: 'deliver', costs: {makePerKg: perKg}};
+  if (asked === 'deliver') return {...kept, step: 'costs', costs: {...costs, deliverPerKg: perKg}};
+  return {...kept, step: 'counter', offered: perKg};
+}
+
+/** The screen after a button */
+function afterButton(now: Moment, event: FlowEvent, step: Step): Moment {
+  const kept: Moment = {step, buyer: now.buyer, note: now.note, costs: now.costs};
+  switch (event.type) {
+    case 'choose': {
+      const costs = hasAllCosts(now.costs) ? now.costs : now.note?.isSample ? sampleCosts : undefined;
+      const chosen = {...kept, buyer: event.buyer, costs};
+      return costs ? {...chosen, step: 'costs'} : {...chosen, asked: 'make'};
+    }
+    case 'changeCosts':
+      return {...kept, costs: undefined, asked: 'make'};
+    case 'lowerPrice':
+    case 'join':
+    case 'another':
+      return {...kept, asked: 'offer'};
+    case 'offer': {
+      const suggest = dealAt(now)?.counter?.suggest;
+      return suggest === undefined ? kept : {...kept, note: withPrice(now.note, suggest)};
+    }
+    default:
+      return kept;
+  }
+}
 
 export function flowReducer(flow: Flow, event: FlowEvent): Flow {
   const {moments} = flow;
@@ -84,8 +150,11 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
   if (event.type === 'listen') {
     if (now.step === 'listening') return flow;
     // After a question she answers only that, so the page keeps what she already said
-    const note = now.step === 'unclear' ? now.note : undefined;
-    const listening: Moment = {step: 'listening', buyer: now.buyer, note};
+    const {buyer, note, costs, asked} = now;
+    const listening: Moment =
+      now.step === 'ask' ? {step: 'listening', buyer, note, costs, asked}
+      : now.step === 'unclear' ? {step: 'listening', note}
+      : {step: 'listening'};
     return {moments: [...moments.filter(isMessage), listening], hasTapped: true, wentBack: false};
   }
   if (event.type === 'back') {
@@ -94,31 +163,39 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
 
   if (event.type === 'heard') {
     if (now.step !== 'listening') return flow;
+    const before = moments.filter(isMessage);
+    if (now.asked) return {...flow, moments: [...before, afterAnswer(now, event.note.perKg, event.note.said)], wentBack: false};
     const note: Heard = {...event.note, details: {...now.note?.details, ...event.note.details}};
-    const step = isComplete(note.details) ? 'readback' : 'unclear';
-    return {...flow, moments: [...moments.filter(isMessage), {step, note}], wentBack: false};
+    const moment: Moment = isComplete(note.details)
+      ? {step: 'readback', note, costs: knownCosts(moments, note)}
+      : {step: 'unclear', note};
+    return {...flow, moments: [...before, moment], wentBack: false};
+  }
+  if (event.type === 'answer') {
+    return now.step === 'ask' ? {...flow, moments: [...moments, afterAnswer(now, event.perKg)], wentBack: false} : flow;
   }
 
   if (event.type === 'usePrice') {
     const price = betterPrice(now);
     if (price === undefined) return flow;
     const step = now.step === 'cost' && buyerPays(now, price) ? 'cost' : 'buyers';
-    return {...flow, moments: [...moments, {step, buyer: now.buyer, note: withPrice(now.note, price)}], wentBack: false};
+    return {...flow, moments: [...moments, {step, buyer: now.buyer, note: withPrice(now.note, price), costs: now.costs}], wentBack: false};
   }
 
   const deal = dealAt(now);
+  // Only a low offer can be refused before it is known. Her costs are needed.
+  if (event.type === 'notNow' && now.step !== 'group' && now.asked !== 'offer') return flow;
   // There is never a quote for a price that isn't safe for her
   if (event.type === 'makeQuote' && deal?.check.status !== 'safe') return flow;
   if (event.type === 'biggerOrder' && !deal?.group) return flow;
 
-  const step = next[now.step][event.type];
+  // She can also say "no" to the question about the offer, while the microphone is on
+  const step = next[now.asked ? 'ask' : now.step][event.type];
   if (!step) return flow;
-  const buyer = event.type === 'choose' ? event.buyer : now.buyer;
   const kept = moments
     .filter(isMessage)
     .map((moment) => (moment === now && event.type === 'offer' ? {...moment, isAccepted: true} : moment));
-  const note = event.type === 'offer' && deal ? withPrice(now.note, deal.counter.suggest) : now.note;
-  return {...flow, moments: [...kept, {step, buyer, note}], wentBack: false};
+  return {...flow, moments: [...kept, afterButton(now, event, step)], wentBack: false};
 }
 
 /** What the main button of this step does. Speaking does the same. Nothing means: a new voice note. */
@@ -127,16 +204,19 @@ export function mainEvent({moments}: Flow): FlowEvent | undefined {
   const deal = dealAt(now);
   switch (now.step) {
     case 'readback':
+    case 'costs':
       return {type: 'confirm'};
     case 'card':
       return {type: 'showBuyers'};
     case 'buyers': {
-      const best = deal?.matches[0];
+      const best = saleAt(now)?.matches[0];
       if (best) return {type: 'choose', buyer: best.id};
       return betterPrice(now) ? {type: 'usePrice'} : undefined;
     }
     case 'cost':
-      return {type: betterPrice(now) ? 'usePrice' : 'makeQuote'};
+      if (deal?.check.status === 'safe') return {type: 'makeQuote'};
+      // No buyer pays a safe price, so only other costs could help
+      return {type: betterPrice(now) ? 'usePrice' : 'changeCosts'};
     case 'quote':
       return {type: 'send'};
     case 'done': {

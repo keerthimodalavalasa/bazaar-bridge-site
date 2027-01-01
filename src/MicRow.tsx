@@ -54,18 +54,19 @@ export function Unsure({line, said}: {line: Line; said: string}) {
   );
 }
 
-/** Why the microphone or the service didn't work */
-export function stuckLine({problem, isNote}: VoiceNote): Line {
-  const {noService, noMicrophone, useButtons} = words.listening;
+/** Why the microphone or the service didn't work. A number can still be typed. */
+export function stuckLine({problem, isNote}: VoiceNote, needsNumber: boolean): Line {
+  const {noService, noMicrophone, useButtons, typeNumber} = words.listening;
+  if (needsNumber) return typeNumber;
   if (problem === 'service') return noService;
   return isNote ? noMicrophone : useButtons;
 }
 
-/** It says what is wrong. Only a note can go on with the sample, and only when she taps it. */
-export function Stuck({voice, onSample}: {voice: VoiceNote; onSample?: () => void}) {
+/** It says what is wrong. Only a whole note can go on with the sample, and only when she taps it. */
+export function Stuck({voice, line, onSample}: {voice: VoiceNote; line: Line; onSample?: () => void}) {
   return (
     <div className="bb-buttons" role="status">
-      <Words line={stuckLine(voice)} size="lg" weight="semibold" />
+      <Words line={line} size="lg" weight="semibold" />
       {voice.isNote && onSample && <Action line={words.listening.useSample} variant="primary" onClick={onSample} />}
     </div>
   );

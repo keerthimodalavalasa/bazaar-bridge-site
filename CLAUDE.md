@@ -1,6 +1,6 @@
 # Bazaar Bridge website
 
-A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds up to three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note is real and goes to Sarvam AI through our server. Every screen works out its numbers from that note. The buyers, her costs and the other producers are sample data.
+A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds up to three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note, her costs and a buyer's offer are real, and go to Sarvam AI through our server. Every screen works out its numbers from them. The buyers and the other producers are sample data, and only the sample note has sample costs.
 
 Meena may not be able to read, and she uses a basic phone. If a choice helps a visitor but makes it harder for her, choose her.
 
@@ -11,7 +11,7 @@ The full plan is in `BAZAAR-BRIDGE-GUIDE.md`, which stays on the builder's compu
 1. Build one change at a time and keep the demo working. Ask before you add a package.
 2. Yellow (`--bb-mic`) is only for the microphone. Red is only for a loss or an error.
 3. Use Astryx parts and theme tokens. Run `npx astryx component <Name>` before you use a part, and don't guess its props. Text goes in `label` on buttons, and booleans start with `is` or `has`. Our own parts are the microphone, the sound bars, and the phone frame, menu and panel on the landing page.
-4. Her numbers come from her note, checked in `src/logic/`. Sample numbers come from `src/data/story.ts`. Sums belong in `src/logic/`, never in a component or an AI model. `server/` and `tests/` import `src` files with their `.ts` ending.
+4. Her numbers come from her note and her answers, checked in `src/logic/`. No screen shows a profit before she confirms her costs. Sample numbers come from `src/data/story.ts`. Sums belong in `src/logic/`, never in a component or an AI model. `server/` and `tests/` import `src` files with their `.ts` ending.
 5. Every number she agrees to is shown, spoken and confirmed before the flow moves on. If a detail is unclear, ask one question. Never guess.
 6. Never put a key, password or token in this project or in the chat. Anything in a variable that starts with `VITE_` is visible to everyone. Speech and AI services are called from the server route in `server/`, which never stores or logs her words.
 7. Never invent customers, partners, ratings or results. WhatsApp, real buyers, payments and delivery are not built, so never show them as working. Keep "Sample data" visible. If the service fails, say so and offer the sample. Never switch to it silently.

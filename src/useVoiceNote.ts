@@ -1,7 +1,8 @@
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import {hearsOffline, startHearing, type Hearing} from './services/hear';
 import {startRecording, type Recording} from './services/record';
-import type {Heard, Question} from './logic/note';
+import type {Asked} from './logic/amount';
+import type {Heard} from './logic/note';
 import {isConnected, understand} from './services/voice';
 
 // The speech service takes clips of up to 30 seconds
@@ -15,7 +16,7 @@ type Problem = 'microphone' | 'service';
 
 type Options = {
   /** The question she answers with this note */
-  asked?: Question;
+  asked?: Asked;
   onNote: (note: Heard) => void;
   /** The button she said, or null if nothing listened for words */
   onWords: (said: string | null, isOffline: boolean) => void;

@@ -12,7 +12,13 @@ export type Details = {product: Product; kgPerWeek: number; pricePerKg: number};
 export type Question = 'product' | 'quantity' | 'price';
 
 /** One note: her words, and the details that are safe to use */
-export type Heard = {said: string; details: Partial<Details>; isSample?: boolean};
+export type Heard = {
+  said: string;
+  details: Partial<Details>;
+  /** Her answer to a question about money, in rupees for one kilo */
+  perKg?: number;
+  isSample?: boolean;
+};
 
 export const QUESTIONS: readonly Question[] = ['product', 'quantity', 'price'];
 
@@ -55,11 +61,11 @@ export type Reading = {
   price_for: '1kg' | '500g' | '250g' | '100g' | 'packet_or_lot' | 'not_said';
 };
 
-const MAX_KG = 10_000;
-const MAX_RUPEES = 100_000;
+export const MAX_KG = 10_000;
+export const MAX_RUPEES = 100_000;
 
 /** Lower case, 0 to 9 for Hindi digits, 1200 for 1,200, and only words and numbers */
-const tidy = (text: string) =>
+export const tidy = (text: string) =>
   text
     .normalize('NFD')
     .toLowerCase()
@@ -72,14 +78,23 @@ const tidy = (text: string) =>
     .replace(/[^\p{L}\p{M}\p{N}.]+/gu, ' ')
     .trim();
 
-const wordsIn = (text: string) => tidy(text).split(' ').filter(Boolean);
-const isNumber = (word: string) => /^\d+(\.\d+)?$/.test(word);
-const numbersIn = (text: string) => wordsIn(text).filter(isNumber).map(Number);
+export const wordsIn = (text: string) => tidy(text).split(' ').filter(Boolean);
+export const isNumber = (word: string) => /^\d+(\.\d+)?$/.test(word);
 
-const isIn = (value: number, max: number) => Number.isFinite(value) && value > 0 && value <= max;
+/** Says if a number is in the note. Each one can be used once, so 20 kilos can't become ₹20 as well. */
+export function taker(said: string) {
+  const numbers = wordsIn(said).filter(isNumber).map(Number);
+  return (value: number | null) => {
+    const at = value === null ? -1 : numbers.indexOf(value);
+    if (at >= 0) numbers.splice(at, 1);
+    return at >= 0;
+  };
+}
 
-const KILO = 'किलो, किलोग्राम, kilo, kilos, kg, kgs, kilogram';
-const SMALL = 'है, हैं, जी, हाँ, बस, ok, yes, ji, hai, only, its, it, is';
+export const isIn = (value: number, max: number) => Number.isFinite(value) && value > 0 && value <= max;
+
+export const KILO = 'किलो, किलोग्राम, kilo, kilos, kg, kgs, kilogram';
+export const SMALL = 'है, हैं, जी, हाँ, बस, ok, yes, ji, hai, only, its, it, is';
 const ANSWER_WORDS: Record<Exclude<Question, 'product'>, Set<string>> = {
   quantity: new Set(wordsIn(`${KILO}, ${SMALL}, हफ़्ते, हफ्ता, में, हर, week, weekly, a, per, every, hafte, mein, me, har`)),
   price: new Set(wordsIn(`${KILO}, ${SMALL}, रुपये, रुपए, रुपया, रूपये, का, प्रति, rupees, rupee, rs, rupaye, per, a, ka, ₹`)),
@@ -97,7 +112,7 @@ export function shortAnswer(said: string, asked?: Question): Partial<Details> | 
 }
 
 // A price for less than a kilo needs the word for that weight in the note
-const WEIGHTS = {
+export const WEIGHTS = {
   '1kg': {perKg: 1, words: undefined},
   not_said: {perKg: 1, words: undefined},
   '500g': {perKg: 2, words: 'आधा, आधे, आधी, half, aadha, adha, 500'},
@@ -111,13 +126,7 @@ const clean = (name: string | null) => name?.trim().replace(/\s+/g, ' ') ?? '';
 export function checkReading(reading: Reading, said: string): Partial<Details> {
   const details: Partial<Details> = {};
   const words = new Set(wordsIn(said));
-  const numbers = numbersIn(said);
-  /** Each number in the note can be used once, so 20 kilos can't become ₹20 as well */
-  const take = (value: number | null) => {
-    const at = value === null ? -1 : numbers.indexOf(value);
-    if (at >= 0) numbers.splice(at, 1);
-    return at >= 0;
-  };
+  const take = taker(said);
 
   const name = clean(reading.product_en);
   const product = {hi: clean(reading.product_hi), en: name, kind: kindOf(name, reading.product_kind)};

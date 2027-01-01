@@ -1,18 +1,26 @@
 // Draft. A person who speaks this language must check it.
 // Hindi is Meena's language. The buyer reads English. Her numbers come from her note, the sample ones from story.ts.
-import {makeDeal, type Counter, type Deal, type Group, type Match, type Reason} from '../logic/deal.ts';
+import type {MoneyQuestion} from '../logic/amount.ts';
+import {
+  findSale, makeDeal, sampleOffer, type Counter, type Deal, type Group, type Match, type Reason, type Sale,
+} from '../logic/deal.ts';
 import type {Details, Question} from '../logic/note.ts';
-import type {PriceCheck} from '../logic/price.ts';
-import {sampleDetails, sellerName, type BuyerId} from './story.ts';
+import {inAll, type Costs, type PriceCheck} from '../logic/price.ts';
+import {sampleCosts, sampleDetails, sellerName, type BuyerId} from './story.ts';
 
 export type Line = {hi: string; en: string};
 
 /** 10500 is written as 10,500 */
-const number = (value: number) => value.toLocaleString('en-IN', {maximumFractionDigits: 2});
+const inIndia = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2});
+const number = (value: number) => inIndia.format(value);
 const rupees = (value: number) => `₹${number(value)}`;
 
 /** The sample story, for the landing page */
-const sample = makeDeal(sampleDetails, 'canteen');
+const sample = makeDeal(findSale(sampleDetails, 'canteen'), sampleCosts);
+const lowOffer = sampleOffer(sampleDetails.pricePerKg);
+const answer = makeDeal(sample, sampleCosts, lowOffer).counter!;
+
+const join = (...lines: Line[]): Line => ({hi: lines.map(({hi}) => hi).join(' '), en: lines.map(({en}) => en).join(' ')});
 
 const buyerNames: Record<BuyerId, Line> = {
   canteen: {hi: 'कॉलेज कैंटीन', en: 'College canteen'},
@@ -53,6 +61,10 @@ const lowest = ({lowestSafe}: PriceCheck): Line => ({
   hi: `${rupees(lowestSafe)} से कम पर मत बेचिए।`,
   en: `Don't sell below ${rupees(lowestSafe)}.`,
 });
+const noSafeBuyer = ({lowestSafe}: PriceCheck): Line => ({
+  hi: `अभी कोई खरीदार ${rupees(lowestSafe)} नहीं देता।`,
+  en: `No buyer pays ${rupees(lowestSafe)} now.`,
+});
 const usePrice = (price: number): Line => ({hi: `${rupees(price)} का दाम रखिए`, en: `Use ${rupees(price)}`});
 
 const questions: Record<Question, Line> = {
@@ -60,6 +72,39 @@ const questions: Record<Question, Line> = {
   quantity: {hi: 'आप हफ़्ते में कितने किलो बनाती हैं?', en: 'How many kg do you make in a week?'},
   price: {hi: 'एक किलो का दाम कितना है?', en: 'How much for one kg?'},
 };
+
+type Ask = {question: Line; hint: Line; /** How to say it, after an answer that wasn't clear */ example: Line};
+
+/** An amount, or what a whole batch costs. Plain code divides it. */
+const costExample = (perKg: number): Line => {
+  const batch = sampleDetails.kgPerWeek;
+  return {
+    hi: `ऐसे बोलिए: ${rupees(perKg)}। या: ${batch} किलो में ${rupees(inAll(perKg, batch))}।`,
+    en: `Say it like this: ${rupees(perKg)}. Or: ${rupees(inAll(perKg, batch))} for ${batch} kg.`,
+  };
+};
+
+const asks: Record<MoneyQuestion, Ask> = {
+  make: {
+    question: {hi: 'एक किलो बनाने में आपका कितना खर्च आता है?', en: 'What does it cost you to make one kg?'},
+    hint: {hi: 'सामान, गैस और डिब्बा, सब जोड़कर बताइए।', en: 'Add up the ingredients, gas and packing.'},
+    example: costExample(sampleCosts.makePerKg),
+  },
+  deliver: {
+    question: {hi: 'एक किलो खरीदार तक पहुँचाने में कितना खर्च आता है?', en: 'What does it cost to bring one kg to the buyer?'},
+    hint: {hi: 'खरीदार खुद ले जाते हैं, तो कोई खर्च नहीं।', en: 'If the buyer collects it, there is no cost.'},
+    example: costExample(sampleCosts.deliverPerKg),
+  },
+  offer: {
+    question: {
+      hi: 'खरीदार कम दाम माँग रहे हैं? वे एक किलो का कितना देना चाहते हैं?',
+      en: 'Is the buyer asking for less? What do they offer for one kg?',
+    },
+    hint: {hi: 'मैं बताऊँगी कि क्या जवाब देना है।', en: 'I will tell you what to answer.'},
+    example: {hi: `सिर्फ़ एक दाम बोलिए, जैसे ${rupees(lowOffer)}।`, en: `Say just one price, like ${rupees(lowOffer)}.`},
+  },
+};
+const notClear: Line = {hi: 'मैं समझ नहीं पाई।', en: "I didn't catch that."};
 
 export const words = {
   sampleData: 'Sample data',
@@ -84,23 +129,23 @@ export const words = {
     quote: sample,
     no: {
       title: 'It says no to a bad price',
-      bad: {price: `At ₹${sample.counter.asks}`, result: `she loses ₹${-sample.counter.atAsked.profitPerKg} on every kg.`},
-      good: {price: `At ₹${sample.counter.suggest}`, result: `she earns ₹${sample.counter.profitAtSuggested} on every kg.`},
+      bad: {price: `At ₹${answer.asks}`, result: `she loses ₹${-answer.atAsked.profitPerKg} on every kg.`},
+      good: {price: `At ₹${answer.suggest}`, result: `she earns ₹${answer.profitAtSuggested} on every kg.`},
     },
     real: {
       title: 'What is real',
       parts: [
         {
           title: 'Sample data today',
-          text: 'The buyers, the costs and the other producers are made up, and no quote is sent to anyone.',
+          text: 'The buyers and the other producers are made up, and no quote is sent to anyone. Her costs are made up only in the sample note.',
         },
         {
           title: 'AI that works today',
-          text: 'The first voice note goes through our server to Sarvam AI. One model turns speech into words, and another picks out the product, its kind, the quantity and the price. Plain code then checks that each number was really said, and asks when one is missing.',
+          text: 'The first voice note goes through our server to Sarvam AI. One model turns speech into words, and another picks out the product, its kind, the quantity and the price. Her costs and a buyer\'s offer are understood the same way. Plain code then checks that each number was really said, and asks when one is missing.',
         },
         {
           title: 'Voice choices today',
-          text: 'After the first note you can speak instead of tapping. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
+          text: 'You can speak instead of tapping the buttons. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
         },
         {
           title: 'AI, in our design',
@@ -108,7 +153,7 @@ export const words = {
         },
         {
           title: 'Plain code that works today',
-          text: 'Choosing buyers, and working out the profit, the lowest safe price, the group split and the counter-offer from her own price. It makes no quote below her safe price. A language model can get a sum wrong, and she would pay for it.',
+          text: 'Choosing buyers, and working out the profit, the lowest safe price, the group split and the counter-offer from her own price and costs. It makes no quote below her safe price. A language model can get a sum wrong, and she would pay for it.',
         },
       ],
       team: 'Made by team Duthi for the GHCI 27 hackathon.',
@@ -155,6 +200,7 @@ export const words = {
       hi: 'आपकी बात समझने वाली सेवा अभी नहीं मिली। फिर से कोशिश कीजिए या नमूना देखिए।',
       en: 'I could not reach the service that understands your note. Try again, or see the sample.',
     },
+    typeNumber: {hi: 'मैं अभी सुन नहीं पा रही। नंबर लिखकर बताइए।', en: "I can't hear you right now. Type only the number."},
     useSample: {hi: 'नमूना देखिए', en: 'See the sample'},
   },
 
@@ -193,22 +239,17 @@ export const words = {
       en: `Which buyer? ${matches.map(({id}) => buyerNames[id].en).join(' or ')}?`,
     }),
     /** No buyer for her product, or none who pays her price */
-    none: ({isWanted, mostPaid, details, check}: Deal): Line => {
-      if (!isWanted) {
+    none: ({most, details}: Sale, check?: PriceCheck): Line => {
+      if (most === 0) {
         return {
           hi: `${details.product.hi} के लिए अभी कोई नमूना खरीदार नहीं है।`,
           en: `There is no sample buyer for this yet: ${details.product.en}.`,
         };
       }
-      if (mostPaid === undefined) {
-        return {
-          hi: `कोई खरीदार ${rupees(check.lowestSafe)} नहीं देता। इससे कम पर आपको घाटा हो सकता है।`,
-          en: `No buyer pays ${rupees(check.lowestSafe)}. Selling for less isn't safe for you.`,
-        };
-      }
+      if (check && most < check.lowestSafe) return noSafeBuyer(check);
       return {
-        hi: `${rupees(details.pricePerKg)} पर कोई खरीदार नहीं मिला। सबसे ज़्यादा ${rupees(mostPaid)} मिल सकते हैं।`,
-        en: `Nobody pays ${rupees(details.pricePerKg)}. The most a buyer pays is ${rupees(mostPaid)}.`,
+        hi: `${rupees(details.pricePerKg)} पर कोई खरीदार नहीं मिला। सबसे ज़्यादा ${rupees(most)} मिल सकते हैं।`,
+        en: `Nobody pays ${rupees(details.pricePerKg)}. The most a buyer pays is ${rupees(most)}.`,
       };
     },
     best: {hi: 'सबसे सही', en: 'Best match'},
@@ -221,29 +262,60 @@ export const words = {
     pays: (buyer: Match): Line => ({hi: `${rupees(buyer.paysUpTo)} तक`, en: 'per kg, at most'}),
   },
 
+  ask: {
+    ...asks,
+    notClear,
+    say: (asked: MoneyQuestion, isUnclear = false, {makePerKg}: Partial<Costs> = {}): Line => {
+      const {question, hint, example} = asks[asked];
+      if (isUnclear) return join(notClear, question, example);
+      return asked === 'deliver' && makePerKg !== undefined
+        ? join({hi: `बनाने में ${rupees(makePerKg)}। अब बताइए,`, en: `${rupees(makePerKg)} to make it. Now tell me:`}, question, hint)
+        : join(question, hint);
+    },
+    made: (perKg: number): Line => ({hi: `बनाने का खर्च: ${rupees(perKg)} प्रति किलो`, en: `Making: ${rupees(perKg)} per kg`}),
+    noCost: {hi: 'कोई खर्च नहीं', en: 'No cost'},
+    sampleOffer: (price: number): Line => ({hi: `नमूना दाम लीजिए: ${rupees(price)}`, en: `Use a sample offer: ${rupees(price)}`}),
+  },
+
+  costs: {
+    title: {hi: 'एक किलो पर आपका खर्च', en: 'Your cost for one kg'},
+    change: {hi: 'खर्च बदलिए', en: 'Change the costs'},
+    say: ({makePerKg, deliverPerKg, isSample}: Costs): Line => {
+      const whose: Line = isSample ? {hi: 'नमूने का खर्च: ', en: 'The sample costs: '} : {hi: '', en: ''};
+      const delivery: Line = deliverPerKg === 0
+        ? {hi: 'पहुँचाने का कोई खर्च नहीं', en: 'nothing to deliver it'}
+        : {hi: `पहुँचाने में ${rupees(deliverPerKg)}`, en: `${rupees(deliverPerKg)} to deliver it`};
+      return {
+        hi: `${whose.hi}एक किलो बनाने में ${rupees(makePerKg)}, और ${delivery.hi}। क्या यह सही है?`,
+        en: `${whose.en}${rupees(makePerKg)} to make one kg, and ${delivery.en}. Is that right?`,
+      };
+    },
+  },
+
   cost: {
-    // "Sample costs" goes away when the page asks for her own costs
-    say: ({check, details, profitPerWeek}: Deal): Line => {
+    say: ({check, details, profitPerWeek, most}: Deal): Line => {
       const at = rupees(details.pricePerKg);
+      const advice = most < check.lowestSafe ? join(lowest(check), noSafeBuyer(check)) : lowest(check);
       const perKg = rupees(Math.abs(check.profitPerKg));
       if (check.status === 'safe') {
         return {
-          hi: `नमूने के खर्च पर आप हर किलो पर ${perKg} कमाती हैं, हफ़्ते में ${rupees(profitPerWeek)}।`,
-          en: `With the sample costs you earn ${perKg} on every kg, ${rupees(profitPerWeek)} a week.`,
+          hi: `आप हर किलो पर ${perKg} कमाती हैं, हफ़्ते में ${rupees(profitPerWeek)}।`,
+          en: `You earn ${perKg} on every kg, ${rupees(profitPerWeek)} a week.`,
         };
       }
       return check.status === 'loss'
         ? {
-            hi: `नमूने के खर्च पर, ${at} में बेचने से हर किलो पर ${perKg} का नुकसान होगा। ${lowest(check).hi}`,
-            en: `With the sample costs you lose ${perKg} on every kg at ${at}. ${lowest(check).en}`,
+            hi: `${at} में बेचने से हर किलो पर ${perKg} का नुकसान होगा। ${advice.hi}`,
+            en: `You lose ${perKg} on every kg at ${at}. ${advice.en}`,
           }
         : {
-            hi: `नमूने के खर्च पर, ${at} में हर किलो पर सिर्फ़ ${perKg} बचेंगे। ${lowest(check).hi}`,
-            en: `With the sample costs you keep only ${perKg} on every kg at ${at}. ${lowest(check).en}`,
+            hi: `${at} में हर किलो पर सिर्फ़ ${perKg} बचेंगे। ${advice.hi}`,
+            en: `You keep only ${perKg} on every kg at ${at}. ${advice.en}`,
           };
     },
     result,
     lowest,
+    noSafeBuyer,
     usePrice,
     payers: (price: number): Line => ({hi: `${rupees(price)} देने वाले खरीदार देखिए`, en: `See buyers who pay ${rupees(price)}`}),
     perWeek: ({kg, profitPerWeek}: Deal): Line => ({
@@ -311,29 +383,34 @@ export const words = {
   counter: {
     asks: ({asks}: Counter): Line => ({
       hi: `खरीदार ${rupees(asks)} प्रति किलो देना चाहते हैं`,
-      en: `The buyer asks for ${rupees(asks)} per kg`,
+      en: `The buyer offers ${rupees(asks)} per kg`,
     }),
-    offered: ({suggest}: Counter): Line => ({
-      hi: `आपने ${rupees(suggest)} प्रति किलो का दाम रखा`,
-      en: `You offered ${rupees(suggest)} per kg`,
-    }),
-    suggest: ({suggest}: Counter): Line => ({
-      hi: `मेरी सलाह: ${rupees(suggest)} प्रति किलो`,
-      en: `I suggest ${rupees(suggest)} per kg`,
-    }),
+    offered: ({asks, suggest}: Counter): Line =>
+      suggest === asks
+        ? {hi: `आपने ${rupees(asks)} पर हाँ कहा`, en: `You said yes to ${rupees(asks)}`}
+        : {hi: `आपने ${rupees(suggest)} प्रति किलो का दाम रखा`, en: `You offered ${rupees(suggest)} per kg`},
+    suggest: ({asks, suggest}: Counter): Line =>
+      suggest === asks
+        ? {hi: 'मेरी सलाह: हाँ कह दीजिए', en: 'I suggest: say yes'}
+        : {hi: `मेरी सलाह: ${rupees(suggest)} प्रति किलो`, en: `I suggest ${rupees(suggest)} per kg`},
     why: ({costPerKg, lowestSafe}: PriceCheck): Line => ({
       hi: `आपका खर्च ${rupees(costPerKg)} है, इसलिए ${rupees(lowestSafe)} से कम पर मत बेचिए।`,
       en: `Your cost is ${rupees(costPerKg)}, so your lowest safe price is ${rupees(lowestSafe)}.`,
     }),
-    offer: ({suggest}: Counter): Line => ({hi: `${rupees(suggest)} का दाम दीजिए`, en: `Offer ${rupees(suggest)}`}),
-    another: {hi: 'कोई और दाम बताइए', en: 'Say another price'},
-    onlyThis: ({suggest}: Counter): Line => ({
-      hi: `यह डेमो अभी सिर्फ़ ${rupees(suggest)} की सलाह देता है`,
-      en: `For now this demo only suggests ${rupees(suggest)}`,
-    }),
+    offer: ({asks, suggest}: Counter): Line =>
+      suggest === asks
+        ? {hi: `${rupees(asks)} पर हाँ कहिए`, en: `Say yes to ${rupees(asks)}`}
+        : {hi: `${rupees(suggest)} का दाम दीजिए`, en: `Offer ${rupees(suggest)}`},
+    another: {hi: 'खरीदार का दाम बदलिए', en: "Change the buyer's price"},
     noThanks: {hi: 'नहीं, धन्यवाद', en: 'No, thank you'},
     say: ({asks, atAsked, suggest}: Counter): Line => {
       const perKg = rupees(Math.abs(atAsked.profitPerKg));
+      if (suggest === asks) {
+        return {
+          hi: `${rupees(asks)} आपके दाम से कम नहीं है। आप हर किलो पर ${perKg} कमाएँगी। हाँ कह दीजिए।`,
+          en: `${rupees(asks)} is not below your price. You earn ${perKg} on every kg. Say yes.`,
+        };
+      }
       if (atAsked.status === 'loss') {
         return {
           hi: `${rupees(asks)} पर आपको हर किलो पर ${perKg} का नुकसान होगा। मेरी सलाह है ${rupees(suggest)}।`,

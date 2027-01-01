@@ -4,7 +4,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findCommand, type Command} from './commands';
 import {words, type Line} from './data/words';
-import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
+import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, saleAt, type FlowEvent, type Moment} from './flow';
 import {nextQuestion} from './logic/note';
 import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
 import {MomentView} from './Moments';
@@ -19,7 +19,8 @@ const loadQuoteSheet = () => import('./QuoteSheet');
 const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
 
 function spokenLine(moment: Moment): Line | undefined {
-  const {step, note} = moment;
+  const {step, note, asked, costs, isUnclear} = moment;
+  const sale = saleAt(moment);
   const deal = dealAt(moment);
   switch (step) {
     case 'start':
@@ -27,11 +28,15 @@ function spokenLine(moment: Moment): Line | undefined {
     case 'done':
       return words[step].say;
     case 'readback':
-      return deal && words.readback.say(deal.details);
+      return sale && words.readback.say(sale.details);
     case 'unclear':
       return words.questions[nextQuestion(note?.details ?? {}) ?? 'product'];
     case 'buyers':
-      return deal && (deal.matches.length > 0 ? words.buyers.say(deal.matches) : words.buyers.none(deal));
+      return sale && (sale.matches.length > 0 ? words.buyers.say(sale.matches) : words.buyers.none(sale, deal?.check));
+    case 'ask':
+      return asked && words.ask.say(asked, isUnclear, costs);
+    case 'costs':
+      return deal && words.costs.say(deal.costs);
     case 'cost':
       return deal && words.cost.say(deal);
     case 'quote':
@@ -42,7 +47,7 @@ function spokenLine(moment: Moment): Line | undefined {
       return {hi: `${wants.hi}। ${why.hi}`, en: `${wants.en}. ${why.en}`};
     }
     case 'counter':
-      return deal && words.counter.say(deal.counter);
+      return deal?.counter && words.counter.say(deal.counter);
   }
 }
 
@@ -68,21 +73,26 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
       setQuoteStatus('failed');
     }
   };
-  // The message where her words weren't clear, and the one where she wanted another price
+  // The message where her words weren't clear
   const [unsureAbout, setUnsureAbout] = useState<{moment: Moment; said: string; line: Line}>();
-  const [anotherAt, setAnotherAt] = useState<Moment>();
   const askAgain = (said: string, isOffline: boolean) => {
     if (!said && !isOffline) return words.listening.noWords;
-    const matches = dealAt(now)?.matches ?? [];
+    const matches = saleAt(now)?.matches ?? [];
     return now.step === 'buyers' && matches.length > 1 ? words.buyers.which(matches) : words.listening.unsure;
   };
 
   // From the read-back on, she can say the button she wants. In a browser that can't turn speech into words,
   // speaking does what the main button does.
   const nextEvent = mainEvent(flow);
+  const asked = now.asked ?? (now.note && nextQuestion(now.note.details));
   const voice = useVoiceNote({
-    asked: now.note && nextQuestion(now.note.details),
-    onNote: (note) => send({type: 'heard', note}),
+    asked,
+    onNote: (note) => {
+      // "No, not now" is an answer too, when the page asks about a low offer
+      const command = now.asked && note.perKg === undefined ? findCommand(now, note.said) : undefined;
+      if (command) follow(command);
+      else send({type: 'heard', note});
+    },
     onWords: (said, isOffline) => {
       const command = said === null ? nextEvent : findCommand(now, said, nextEvent);
       if (command) return follow(command);
@@ -93,7 +103,6 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   });
   function follow(command: Command) {
     if (command.type === 'play') return play();
-    if (command.type === 'another') return giveAnother();
     if (command.type === 'listen') return startNote();
     if (command.type === 'makeQuote') return void openQuote();
     send(command);
@@ -110,7 +119,7 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   }, []);
 
   // She may not read, so she also hears why it stopped
-  const problem = isStuck ? stuckLine(voice) : undefined;
+  const problem = isStuck ? stuckLine(voice, now.asked !== undefined) : undefined;
   useEffect(() => {
     if (problem) speak(problem);
   }, [problem]);
@@ -120,11 +129,6 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     if (line) speak(line);
   };
   const play = () => say(spokenLine(now));
-  const giveAnother = () => {
-    setAnotherAt(now);
-    const deal = dealAt(now);
-    if (deal) say(words.counter.onlyThis(deal.counter));
-  };
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
@@ -200,7 +204,8 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     else voice.cancel();
   };
 
-  const takesNote = now.step === 'start' || now.step === 'listening' || now.step === 'unclear';
+  const takesNote = ['start', 'listening', 'unclear', 'ask'].includes(now.step);
+  const [isTyping, setIsTyping] = useState(false);
 
   const dock = (
     <div className="bb-dock">
@@ -219,16 +224,19 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
         </div>
       )}
       <MicRow voice={voice} onTap={tapMic} onCancel={cancelSpeaking} ref={micRef} />
-      {/* Typing needs the service too, so without it the sample is here instead */}
-      {takesNote && hasService === false && !voice.isOn && (
+      {/* A typed note needs the service too, so without it the sample is here instead. A typed number doesn't. */}
+      {takesNote && hasService === false && !now.asked && !voice.isOn && (
         <Action line={words.listening.useSample} variant="ghost" onClick={useSample} />
       )}
-      {takesNote && hasService !== false && (
+      {takesNote && (hasService !== false || now.asked) && (
         <TypeNote
           // A new message starts with an empty field. After a failed try her text is still there.
           key={flow.moments.filter(isMessage).length}
           isHidden={voice.isOn && !isStuck}
-          example={now.step === 'unclear' ? undefined : words.typing.example}
+          isOpen={isTyping}
+          onOpen={() => setIsTyping(true)}
+          isNumber={asked !== undefined && asked !== 'product'}
+          example={asked ? undefined : words.typing.example}
           onSend={typeNote}
         />
       )}
@@ -258,8 +266,6 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                   send={choose}
                   onSpeak={startNote}
                   onPlay={play}
-                  onAnother={giveAnother}
-                  wantsAnother={moment === anotherAt}
                   onOpenQuote={() => {
                     voice.cancel();
                     return openQuote();
@@ -277,11 +283,11 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
               </ChatMessage>
             </div>
           )}
-          {isStuck && now.step !== 'quote' && (
+          {problem && now.step !== 'quote' && (
             <div className="bb-enter">
               <ChatMessage sender="assistant">
                 <ChatMessageBubble width="100%">
-                  <Stuck voice={voice} onSample={useSample} />
+                  <Stuck voice={voice} line={problem} onSample={now.asked ? undefined : useSample} />
                 </ChatMessageBubble>
               </ChatMessage>
             </div>

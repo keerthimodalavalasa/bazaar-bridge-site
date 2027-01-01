@@ -1,6 +1,6 @@
-// Works out everything after her note: who can buy it, what she earns, a shared order and a counter-offer.
+// Works out everything after her note: who can buy it, what she earns, a shared order and the answer to a low offer.
 // Every screen reads its numbers from here.
-import {buyers, groupOrder, producers, sampleCosts, type Buyer, type BuyerId} from '../data/story.ts';
+import {buyers, groupOrder, producers, type Buyer, type BuyerId} from '../data/story.ts';
 import type {Details} from './note.ts';
 import {checkPrice, counterOffer, inAll, type Costs, type PriceCheck} from './price.ts';
 
@@ -67,38 +67,28 @@ export function findGroup({product, kgPerWeek}: Details, costs: Costs): Group | 
 
 export type Counter = {asks: number; atAsked: PriceCheck; suggest: number; profitAtSuggested: number};
 
-/** A made-up buyer who asks for about a sixth less. ₹180 becomes ₹150. */
-const sampleAsk = (pricePerKg: number) => Math.round((pricePerKg * 5) / 6 / 5) * 5 || 1;
+/** A made-up offer, about a sixth less than her price. ₹180 becomes ₹150. */
+export const sampleOffer = (pricePerKg: number) => Math.round((pricePerKg * 5) / 6 / 5) * 5 || 1;
 
-function answerBuyer(pricePerKg: number, costs: Costs): Counter {
-  const asks = sampleAsk(pricePerKg);
+function answerBuyer(asks: number, pricePerKg: number, costs: Costs): Counter {
   const suggest = counterOffer(asks, pricePerKg, costs);
   return {asks, atAsked: checkPrice(asks, costs), suggest, profitAtSuggested: checkPrice(suggest, costs).profitPerKg};
 }
 
-export type Deal = {
+/** What is known before she says her costs */
+export type Sale = {
   details: Details;
-  costs: Costs;
   matches: Match[];
-  /** When nobody pays her price: the most that a buyer pays for her product, if that is safe for her */
-  mostPaid?: number;
-  /** Does any buyer want this product at all? */
-  isWanted: boolean;
+  /** The most that any buyer pays for her product. 0 means that nobody wants it. */
+  most: number;
   buyer?: Match;
   /** What she sells to this buyer in a week: not more than she makes, and not more than they need */
   kg: number;
-  check: PriceCheck;
-  profitPerWeek: number;
-  group?: Group;
-  counter: Counter;
 };
 
-export function makeDeal(details: Details, buyerId?: BuyerId, costs: Costs = sampleCosts): Deal {
-  const {product, kgPerWeek, pricePerKg} = details;
-  const check = checkPrice(pricePerKg, costs);
+export function findSale(details: Details, buyerId?: BuyerId): Sale {
+  const {product, kgPerWeek} = details;
   const matches = findBuyers(details);
-  const prices = buyers.flatMap(({paysUpTo}) => paysUpTo[product.kind] ?? []);
-  const most = Math.max(0, ...prices);
   const chosen = buyers.find(({id}) => id === buyerId);
   const pays = chosen?.paysUpTo[product.kind];
   const buyer =
@@ -106,18 +96,34 @@ export function makeDeal(details: Details, buyerId?: BuyerId, costs: Costs = sam
     (chosen && pays !== undefined
       ? {id: chosen.id, km: chosen.km, kgPerWeek: chosen.kgPerWeek, paysUpTo: pays, reason: 'paysPrice' as const}
       : undefined);
-  const kg = Math.min(kgPerWeek, buyer?.kgPerWeek ?? kgPerWeek);
   return {
     details,
-    costs,
     matches,
-    mostPaid: matches.length === 0 && most >= check.lowestSafe ? most : undefined,
-    isWanted: prices.length > 0,
+    most: Math.max(0, ...buyers.flatMap(({paysUpTo}) => paysUpTo[product.kind] ?? [])),
     buyer,
-    kg,
+    kg: Math.min(kgPerWeek, buyer?.kgPerWeek ?? kgPerWeek),
+  };
+}
+
+/** The sale with her costs. Without both costs there is no deal, so no screen can show a profit. */
+export type Deal = Sale & {
+  costs: Costs;
+  check: PriceCheck;
+  profitPerWeek: number;
+  group?: Group;
+  /** Only when a buyer has offered a price */
+  counter?: Counter;
+};
+
+export function makeDeal(sale: Sale, costs: Costs, asks?: number): Deal {
+  const {details, kg} = sale;
+  const check = checkPrice(details.pricePerKg, costs);
+  return {
+    ...sale,
+    costs,
     check,
     profitPerWeek: inAll(check.profitPerKg, kg),
     group: findGroup(details, costs),
-    counter: answerBuyer(pricePerKg, costs),
+    counter: asks === undefined ? undefined : answerBuyer(asks, details.pricePerKg, costs),
   };
 }
