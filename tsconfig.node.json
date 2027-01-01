@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "server", "tests", "scripts/*.ts"]
+  "include": ["vite.config.ts", "server", "netlify", "tests", "scripts/*.ts"]
 }
