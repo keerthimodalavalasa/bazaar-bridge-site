@@ -23,7 +23,9 @@ type Props = {
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
-  onOpenQuote: () => Promise<void>;
+  onOpenQuote: () => void;
+  /** The AI is writing the quote */
+  isWriting: boolean;
   quoteFailed: boolean;
   quoteButtonRef: Ref<HTMLButtonElement>;
 };
@@ -78,7 +80,7 @@ function AskMoney({moment, isNewest, send, onPlay}: Pick<Props, 'moment' | 'isNe
 }
 
 export function MomentView(props: Props) {
-  const {moment, isNewest, main, send, onSpeak, onPlay, onOpenQuote, quoteFailed, quoteButtonRef} = props;
+  const {moment, isNewest, main, send, onSpeak, onPlay, onOpenQuote, isWriting, quoteFailed, quoteButtonRef} = props;
   const {note} = moment;
   const sale = saleAt(moment);
   const deal = dealAt(moment);
@@ -208,7 +210,13 @@ export function MomentView(props: Props) {
                   />
                 )}
                 {deal.check.status === 'safe' && (
-                  <Action line={words.cost.makeQuote} variant="primary" clickAction={onOpenQuote} ref={quoteButtonRef} />
+                  <Action
+                    line={isWriting ? words.quote.writing : words.cost.makeQuote}
+                    variant="primary"
+                    isLoading={isWriting}
+                    onClick={onOpenQuote}
+                    ref={quoteButtonRef}
+                  />
                 )}
                 {quoteFailed && (
                   <div className="bb-loss" role="alert">

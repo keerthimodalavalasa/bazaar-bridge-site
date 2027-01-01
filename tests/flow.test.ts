@@ -175,6 +175,16 @@ test('a price that nobody pays offers the most that a buyer pays', () => {
   assert.equal(last(flowReducer(flow, {type: 'usePrice'})).note?.details.pricePerKg, 190);
 });
 
+test('the words of the quote stay with its cost check, and a new price needs new words', () => {
+  const text = {en: 'English words', hi: 'Hindi words'};
+  const open = then(withCosts({}), {type: 'makeQuote', text});
+  assert.deepEqual([last(open).step, last(open).quoteText], ['quote', text]);
+  const closed = then(open, {type: 'back'});
+  assert.deepEqual([last(closed).step, last(closed).quoteText], ['cost', text]);
+  const asked = then(closed, {type: 'changeCosts'}, ...answer(120), ...answer(20), {type: 'confirm'});
+  assert.deepEqual([last(asked).step, last(asked).quoteText], ['cost', undefined]);
+});
+
 /** She has a quote, and then a buyer offers less */
 const offered = (perKg: number) => then(withCosts({}), {type: 'makeQuote'}, {type: 'send'}, {type: 'lowerPrice'}, ...answer(perKg));
 
@@ -259,7 +269,7 @@ test('no screen ever says undefined, NaN or a minus sign, whatever she sells and
             const counter = deal.counter!;
             const lines = [
               words.readback.say(details), words.buyers.none(sale), words.buyers.none(sale, check), words.costs.say(costs),
-              words.cost.say(deal), words.cost.result(check.profitPerKg), words.quote.say(deal), words.quote.forBuyer(deal),
+              words.cost.say(deal), words.cost.result(check.profitPerKg), words.quote.say(words.quote.message(deal, words.quote.standard(details.product))), words.quote.forBuyer(deal),
               // Only a safe price shows the profit for a week, and only after it a buyer can offer less
               ...(check.status === 'safe'
                 ? [words.cost.perWeek(deal), words.counter.say(counter), words.counter.why(check), words.counter.asks(counter),

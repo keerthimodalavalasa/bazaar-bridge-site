@@ -46,12 +46,12 @@ function HowItWorks() {
         </li>
         <li>
           <Heading level={3}>{how.quote}</Heading>
-          <Phone label={`${quote.title}. ${quote.rows[2][1]}. ${quote.price[1]}.`}>
+          <Phone label={`${quote.title}. ${quote.quantity}. ${quote.price}.`}>
             <ChatMessage sender="assistant">
               <ChatMessageBubble>
                 <Text as="p" display="block" weight="semibold">{quote.title}</Text>
-                <Text as="p" display="block">{quote.rows[2][1]}</Text>
-                <Text as="p" display="block" size="lg" weight="bold">{quote.price[1]}</Text>
+                <Text as="p" display="block">{quote.quantity}</Text>
+                <Text as="p" display="block" size="lg" weight="bold">{quote.price}</Text>
               </ChatMessageBubble>
             </ChatMessage>
           </Phone>

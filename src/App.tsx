@@ -8,6 +8,7 @@ import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, saleAt, type FlowE
 import {nextQuestion} from './logic/note';
 import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
 import {MomentView} from './Moments';
+import {writeQuote} from './services/quote';
 import {speak, stop as stopSpeaking} from './services/speak';
 import {isConnected, sampleNote} from './services/voice';
 import {TypeNote} from './TypeNote';
@@ -19,7 +20,7 @@ const loadQuoteSheet = () => import('./QuoteSheet');
 const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
 
 function spokenLine(moment: Moment): Line | undefined {
-  const {step, note, asked, costs, isUnclear} = moment;
+  const {step, note, asked, costs, isUnclear, quoteText} = moment;
   const sale = saleAt(moment);
   const deal = dealAt(moment);
   switch (step) {
@@ -40,7 +41,7 @@ function spokenLine(moment: Moment): Line | undefined {
     case 'cost':
       return deal && words.cost.say(deal);
     case 'quote':
-      return deal && words.quote.say(deal);
+      return deal && quoteText && words.quote.say(words.quote.message(deal, quoteText));
     case 'group': {
       if (!deal?.group) return;
       const [wants, why] = [words.group.wants(deal.group), words.group.why(deal.group)];
@@ -64,15 +65,26 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   // The quote belongs to the last cost check, and keeps it while the sheet closes
   const costMoment = flow.moments.findLast(({step}) => step === 'cost');
   const quoteDeal = costMoment && dealAt(costMoment);
+  const [isWriting, setIsWriting] = useState(false);
+  const writing = useRef<AbortController | null>(null);
   const openQuote = async () => {
+    const deal = dealAt(now);
+    if (isWriting || !deal?.buyer) return;
+    const {signal} = (writing.current = new AbortController());
+    setIsWriting(true);
     try {
-      await loadQuoteSheet();
+      const [text] = await Promise.all([now.quoteText ?? writeQuote(deal.details.product, deal.buyer.id, signal), loadQuoteSheet()]);
+      if (signal.aborted) return;
       setQuoteStatus('ready');
-      send({type: 'makeQuote'});
+      send({type: 'makeQuote', text});
     } catch {
-      setQuoteStatus('failed');
+      if (!signal.aborted) setQuoteStatus('failed');
+    } finally {
+      setIsWriting(false);
     }
   };
+  // If she goes on to something else while it is written, the quote doesn't open over it
+  useEffect(() => () => writing.current?.abort(), [now]);
   // The message where her words weren't clear
   const [unsureAbout, setUnsureAbout] = useState<{moment: Moment; said: string; line: Line}>();
   const askAgain = (said: string, isOffline: boolean) => {
@@ -268,8 +280,9 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                   onPlay={play}
                   onOpenQuote={() => {
                     voice.cancel();
-                    return openQuote();
+                    void openQuote();
                   }}
+                  isWriting={isWriting}
                   quoteFailed={quoteStatus === 'failed'}
                   quoteButtonRef={quoteButtonRef}
                 />
@@ -294,11 +307,12 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
           )}
         </ChatMessageList>
       </ChatLayout>
-      {quoteStatus === 'ready' && quoteDeal && (
+      {quoteStatus === 'ready' && quoteDeal && costMoment.quoteText && (
         <Suspense fallback={null}>
           <QuoteSheet
             isOpen={now.step === 'quote'}
             deal={quoteDeal}
+            text={costMoment.quoteText}
             returnFocusRef={returnFocusRef}
             onListen={play}
             onSend={() => choose({type: 'send'})}

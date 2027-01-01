@@ -10,6 +10,8 @@ A home producer speaks one voice note, and Bazaar Bridge finds her a bulk buyer 
 
 **It asks what one kilo costs her.** First making it, then delivering it, by voice or typed. She can also say what a whole batch costs, such as "20 kilos for ₹2,800", and plain code divides it. Both numbers are read back, and she confirms them before she sees a profit. Below her safe price there is no quote: the page warns her and suggests a price that is safe, or says that no buyer pays one.
 
+**AI writes the quote, and code guards it.** The buyer gets a short English message that suits them, and she reads and hears the same message in Hindi before it goes out. The model never gets her price or her kilos.
+
 **It answers a buyer who asks for less.** She says or types what the buyer offers, and the page works out what to answer.
 
 **The people around her are sample data.** The buyers and the other producers are made up, and no quote is sent to anyone. Only the sample note comes with sample costs, and the page says so.
@@ -26,6 +28,15 @@ Her costs and a buyer's offer work the same way, in `src/logic/amount.ts`. A sim
 
 If the service can't be reached, the page says so and offers the sample, labelled as the sample.
 
+## How the quote is written
+
+1. Our server asks `sarvam-105b` for the message in English and Hindi. It sends only the name of the food and the kind of buyer.
+2. The model writes `{quantity}` and `{price}` where the numbers go.
+3. Plain code in `src/logic/quote.ts` refuses a text with any number of its own, in digits or words, and a text with a claim or promise that she never made, such as "fresh", "certified" or "free delivery". The model gets one more try.
+4. The page puts her confirmed numbers in the blanks. If there is no usable text, or no internet, the quote has our fixed wording, and it says so.
+
+The check works with lists of words, so it can miss an unusual claim. It can't check that the Hindi and the English mean the same, only that both name the food and have both blanks.
+
 ## How the money is worked out
 
 No AI model calculates or changes a price. These rules are in `src/logic/price.ts` and `src/logic/deal.ts`, and the tests cover them.
@@ -38,7 +49,8 @@ No AI model calculates or changes a price. These rules are in `src/logic/price.t
 ## Where her voice goes
 
 - The first note, and each answer to a question, goes to Sarvam AI. The page says so before she speaks. Our server doesn't store or log it.
-- After that she can say which button she wants. If Hindi is downloaded in Chrome, that happens on the device. Otherwise the browser does it on its maker's servers while the microphone is on.
+- For the quote, only the name of the food and the kind of buyer go to Sarvam AI.
+- After the first note she can say which button she wants. If Hindi is downloaded in Chrome, that happens on the device. Otherwise the browser does it on its maker's servers while the microphone is on.
 
 ## Run it
 
@@ -56,6 +68,7 @@ Without a key you can see the sample story. For real voice notes, copy `env.exam
 ## Tests
 
 - `npm test` checks the note logic, her costs, the prices, the order of the screens and the server route. It needs no key.
+- `npm run check:quotes` asks Sarvam AI for a quote for every sample buyer and food, 32 in all, prints them, and counts how many pass the check.
 - `npm run check:notes` sends 20 typed test notes and 17 answers about money to Sarvam AI and counts the right answers. It needs a key. Real recordings can be added, as `scripts/check-notes.ts` explains.
 
 ## Made with

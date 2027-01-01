@@ -48,6 +48,10 @@ const KNOWN: [RegExp, Kind][] = [
 export const kindOf = (name: string, reading?: string): Kind =>
   KNOWN.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? KINDS.find((kind) => kind === reading) ?? 'other';
 
+/** A name of a food, and not a number, a sentence or an address */
+export const isFoodName = ({hi, en}: Pick<Product, 'hi' | 'en'>) =>
+  /^[\p{Script=Devanagari}\s-]{2,40}$/u.test(hi) && /^[a-z][a-z\s'-]{1,39}$/i.test(en);
+
 /** What the AI gives back for a note */
 export type Reading = {
   product_words: string | null;
@@ -132,8 +136,7 @@ export function checkReading(reading: Reading, said: string): Partial<Details> {
   const product = {hi: clean(reading.product_hi), en: name, kind: kindOf(name, reading.product_kind)};
   const productWords = wordsIn(reading.product_words ?? '');
   const isSaid = productWords.length > 0 && productWords.every((word) => words.has(word));
-  const isName = /^[\p{Script=Devanagari}\s-]{2,40}$/u.test(product.hi) && /^[a-z][a-z\s'-]{1,39}$/i.test(product.en);
-  if (isSaid && isName) details.product = product;
+  if (isSaid && isFoodName(product)) details.product = product;
 
   const {quantity, quantity_unit: unit, quantity_period: period} = reading;
   const isPerWeek = period === 'week' || period === 'not_said';

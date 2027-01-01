@@ -4,7 +4,8 @@ import type {MoneyQuestion} from '../logic/amount.ts';
 import {
   findSale, makeDeal, sampleOffer, type Counter, type Deal, type Group, type Match, type Reason, type Sale,
 } from '../logic/deal.ts';
-import type {Details, Question} from '../logic/note.ts';
+import type {Details, Product, Question} from '../logic/note.ts';
+import type {QuoteText} from '../logic/quote.ts';
 import {inAll, type Costs, type PriceCheck} from '../logic/price.ts';
 import {sampleCosts, sampleDetails, sellerName, type BuyerId} from './story.ts';
 
@@ -66,6 +67,9 @@ const noSafeBuyer = ({lowestSafe}: PriceCheck): Line => ({
   en: `No buyer pays ${rupees(lowestSafe)} now.`,
 });
 const usePrice = (price: number): Line => ({hi: `${rupees(price)} का दाम रखिए`, en: `Use ${rupees(price)}`});
+
+const perWeek = (kg: number): Line => ({hi: `हफ़्ते में ${number(kg)} किलो`, en: `${number(kg)} kg a week`});
+const perKilo = (price: number): Line => ({hi: `${rupees(price)} प्रति किलो`, en: `${rupees(price)} per kg`});
 
 const questions: Record<Question, Line> = {
   product: {hi: 'मैं समझ नहीं पाई। आप क्या बनाती हैं?', en: "I didn't catch that. What do you make?"},
@@ -140,16 +144,16 @@ export const words = {
           text: 'The buyers and the other producers are made up, and no quote is sent to anyone. Her costs are made up only in the sample note.',
         },
         {
-          title: 'AI that works today',
+          title: 'AI that understands her',
           text: 'The first voice note goes through our server to Sarvam AI. One model turns speech into words, and another picks out the product, its kind, the quantity and the price. Her costs and a buyer\'s offer are understood the same way. Plain code then checks that each number was really said, and asks when one is missing.',
         },
         {
-          title: 'Voice choices today',
-          text: 'You can speak instead of tapping the buttons. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
+          title: 'AI that writes the quote',
+          text: 'The same model writes the words, in English for the buyer and in Hindi for her. It never gets her price or her kilos: it leaves blanks, and plain code fills them. A text with a number of its own, or with a claim such as "fresh" or "certified", is not used. Then the quote has our fixed words.',
         },
         {
-          title: 'AI, in our design',
-          text: 'Writing the words of the quote. This is not connected yet.',
+          title: 'Voice choices',
+          text: 'You can speak instead of tapping the buttons. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
         },
         {
           title: 'Plain code that works today',
@@ -205,8 +209,8 @@ export const words = {
   },
 
   readback: {
-    quantity: (kg: number): Line => ({hi: `हफ़्ते में ${number(kg)} किलो`, en: `${number(kg)} kg a week`}),
-    price: (perKg: number): Line => ({hi: `${rupees(perKg)} प्रति किलो`, en: `${rupees(perKg)} per kg`}),
+    quantity: perWeek,
+    price: perKilo,
     yes: {hi: 'हाँ, सही है', en: 'Yes, correct'},
     again: {hi: 'फिर से बोलिए', en: 'Say it again'},
     play: {hi: 'फिर से सुनिए', en: 'Play again'},
@@ -336,13 +340,28 @@ export const words = {
     // The buyer reads this part, so it is only in the buyer's language.
     forBuyer: ({buyer, details, kg}: Deal) => ({
       title: buyer ? `Quote for ${buyerNames[buyer.id].en}` : 'Quote',
-      rows: [
-        ['From', sellerName],
-        ['Product', details.product.en],
-        ['Quantity', `${number(kg)} kg a week`],
-      ],
-      price: ['Price', `${rupees(details.pricePerKg)} per kg`],
+      from: sellerName,
+      product: details.product.en,
+      quantity: perWeek(kg).en,
+      price: perKilo(details.pricePerKg).en,
     }),
+    /** The words, with her own numbers in the blanks */
+    message: ({details, kg}: Deal, text: QuoteText): Line => {
+      const [quantity, price] = [perWeek(kg), perKilo(details.pricePerKg)];
+      const fill = (language: keyof Line) =>
+        text[language].replace('{quantity}', quantity[language]).replace('{price}', price[language]);
+      return {hi: fill('hi'), en: fill('en')};
+    },
+    /** When the AI can't write it */
+    standard: ({hi, en}: Product): QuoteText => ({
+      hi: `नमस्ते, मैं घर पर ${hi} बनाती हूँ और आपको {quantity}, {price} के दाम पर दे सकती हूँ। क्या यह आपके लिए ठीक रहेगा?`,
+      en: `Hello, I make ${en.toLowerCase()} at home and can give you {quantity} at {price}. Does this suit you?`,
+      isStandard: true,
+    }),
+    inHindi: {hi: 'खरीदार यह पढ़ेंगे', en: 'What the buyer reads, in Hindi'},
+    byAi: {hi: 'शब्द AI ने लिखे हैं। किलो और दाम आपके हैं।', en: 'AI wrote the words. The kilos and the price are yours.'},
+    byUs: {hi: 'यह तैयार वाक्य है, AI का लिखा नहीं।', en: 'This is fixed wording, not written by AI.'},
+    writing: {hi: 'लिख रही हूँ', en: 'Writing'},
     listen: {hi: 'सुनिए', en: 'Listen'},
     send: {hi: 'खरीदार को भेजिए', en: 'Send to buyer'},
     change: {hi: 'कुछ बदलिए', en: 'Change something'},
@@ -351,10 +370,7 @@ export const words = {
       hi: 'इंटरनेट नहीं है। नेटवर्क देखकर फिर से दबाइए।',
       en: 'No internet. Check your network and tap again.',
     },
-    say: ({kg, details}: Deal): Line => ({
-      hi: `मैं लिखूँगी: हफ़्ते में ${number(kg)} किलो, एक किलो ${rupees(details.pricePerKg)} का। क्या भेज दूँ?`,
-      en: `I will offer ${number(kg)} kg a week at ${rupees(details.pricePerKg)}. Shall I send it?`,
-    }),
+    say: ({hi, en}: Line): Line => ({hi: `मैं यह लिखूँगी: ${hi} क्या भेज दूँ?`, en: `I will write: ${en} Shall I send it?`}),
   },
 
   group: {

@@ -4,6 +4,7 @@ import type {MoneyQuestion} from './logic/amount.ts';
 import {findSale, makeDeal, type Deal, type Sale} from './logic/deal.ts';
 import {isComplete, type Heard} from './logic/note.ts';
 import {hasAllCosts, type Costs} from './logic/price.ts';
+import type {QuoteText} from './logic/quote.ts';
 
 export type Step =
   | 'start'
@@ -25,7 +26,8 @@ export type FlowEvent =
   | {type: 'back'} // Cancel while listening, or close the quote
   | {type: 'heard'; note: Heard} // what her note or her answer says
   | {type: 'answer'; perKg: number} // a button that answers the question about money
-  | {type: 'confirm' | 'showBuyers' | 'changeCosts' | 'makeQuote' | 'send'}
+  | {type: 'confirm' | 'showBuyers' | 'changeCosts' | 'send'}
+  | {type: 'makeQuote'; text?: QuoteText}
   | {type: 'usePrice'} // she takes the price that the page suggests, because hers doesn't work
   | {type: 'biggerOrder' | 'join' | 'notNow' | 'lowerPrice' | 'another' | 'offer' | 'noThanks'}
   | {type: 'choose'; buyer: BuyerId};
@@ -46,6 +48,8 @@ export type Moment = {
   isUnclear?: boolean;
   /** What the buyer offers for one kilo */
   offered?: number;
+  /** The words of the quote. They stay with the cost check, so that opening it again shows the same text. */
+  quoteText?: QuoteText;
   /** She accepted the counter-offer */
   isAccepted?: boolean;
 };
@@ -138,6 +142,8 @@ function afterButton(now: Moment, event: FlowEvent, step: Step): Moment {
       const suggest = dealAt(now)?.counter?.suggest;
       return suggest === undefined ? kept : {...kept, note: withPrice(now.note, suggest)};
     }
+    case 'makeQuote':
+      return {...kept, quoteText: event.text};
     default:
       return kept;
   }
@@ -192,9 +198,8 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
   // She can also say "no" to the question about the offer, while the microphone is on
   const step = next[now.asked ? 'ask' : now.step][event.type];
   if (!step) return flow;
-  const kept = moments
-    .filter(isMessage)
-    .map((moment) => (moment === now && event.type === 'offer' ? {...moment, isAccepted: true} : moment));
+  const done = event.type === 'offer' ? {isAccepted: true} : event.type === 'makeQuote' ? {quoteText: event.text} : {};
+  const kept = moments.filter(isMessage).map((moment) => (moment === now ? {...moment, ...done} : moment));
   return {...flow, moments: [...kept, afterButton(now, event, step)], wentBack: false};
 }
 
