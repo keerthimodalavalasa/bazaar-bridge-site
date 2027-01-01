@@ -16,7 +16,11 @@ const links = [
   ['#demo', tryDemo],
 ];
 
-/** The landing page. Its menu lies behind it: the page drops down and shows it. */
+/** The browser works out the place while the page is still pushed down by the menu, so this corrects it */
+const scrollToPart = (href: string) =>
+  requestAnimationFrame(() => window.scrollTo({top: document.querySelector<HTMLElement>(href)!.offsetTop}));
+
+/** The landing page. Its menu seems to lie behind it: the page drops down and shows it, wherever people are. */
 export function Landing() {
   const [isOpen, setIsOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
@@ -26,6 +30,10 @@ export function Landing() {
   const closeMenu = () => {
     setIsOpen(false);
     button.current!.focus({preventScroll: true});
+  };
+  const goTo = (href: string) => {
+    setIsOpen(false);
+    if (href !== '#demo') scrollToPart(href);
   };
   useEffect(() => {
     if (isOpen) nav.current!.querySelector('a')!.focus({preventScroll: true});
@@ -41,15 +49,17 @@ export function Landing() {
 
   return (
     <div className={isOpen ? 'bb-landing bb-menu-open' : 'bb-landing'}>
-      <a className="bb-skip" href="#how">{skip}</a>
-      <nav id="bb-menu" className="bb-menu bb-dark" aria-label={menu} inert={!isOpen} ref={nav}>
-        {links.map(([href, label]) => (
-          <a key={href} href={href} onClick={() => setIsOpen(false)}>{label}</a>
-        ))}
+      <a className="bb-skip" href="#how" onClick={() => goTo('#how')}>{skip}</a>
+      <nav id="bb-menu" className="bb-menu" aria-label={menu} inert={!isOpen} ref={nav}>
+        <div className="bb-menu-links bb-dark">
+          {links.map(([href, label]) => (
+            <a key={href} href={href} onClick={() => goTo(href)}>{label}</a>
+          ))}
+        </div>
       </nav>
       <div className="bb-sheet">
         <header className="bb-bar">
-          <a className="bb-pill bb-logo" href="#top" onClick={() => setIsOpen(false)}>
+          <a className="bb-pill bb-logo" href="#top" onClick={() => goTo('#top')}>
             <img src="/favicon.svg" alt="" width="32" height="32" />
             {name}
           </a>
