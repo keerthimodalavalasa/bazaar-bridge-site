@@ -1,29 +1,29 @@
-import {story} from './data/story';
 import {words} from './data/words';
+import type {Group} from './logic/deal';
 import {Note, Words} from './Words';
 
-/** One 60 kg order, shared by three producers. Meena's part comes first. */
-export function GroupOrder() {
-  const {wants, why, share, checked, people, kilos} = words.group;
+/** One big order, shared with other producers. Her part comes first. */
+export function GroupOrder({group}: {group: Group}) {
+  const {wants, why, share, total, person, kilos} = words.group;
   return (
     <div className="bb-lines">
-      <Words line={wants} size="lg" weight="semibold" />
-      <Words line={why} />
+      <Words line={wants(group)} size="lg" weight="semibold" />
+      <Words line={why(group)} />
       <div className="bb-result">
-        <Words line={share} size="lg" weight="bold" />
-        <Words line={words.cost.say} weight="semibold" />
-        <Note line={checked} />
+        <Words line={share(group)} size="lg" weight="bold" />
+        <Words line={words.cost.result(group.profitPerKg)} weight="semibold" />
       </div>
       <ul className="bb-split">
-        {story.groupOrder.split.map(({name, kg}, i) => (
-          <li key={name} style={{flexGrow: kg}}>
+        {group.split.map(({id, kg}) => (
+          <li key={id} style={{flexGrow: kg}}>
             <div className="bb-part">
               <Words line={kilos(kg)} weight="bold" />
             </div>
-            <Words line={people[i]} />
+            <Words line={person(id)} />
           </li>
         ))}
       </ul>
+      <Note line={total(group)} />
     </div>
   );
 }

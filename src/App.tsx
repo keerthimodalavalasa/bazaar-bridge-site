@@ -3,10 +3,9 @@ import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astr
 import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findCommand, type Command} from './commands';
-import {findBuyer} from './data/story';
 import {words, type Line} from './data/words';
-import {firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
-import {isComplete, nextQuestion} from './logic/note';
+import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, type FlowEvent, type Moment} from './flow';
+import {nextQuestion} from './logic/note';
 import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
 import {MomentView} from './Moments';
 import {speak, stop as stopSpeaking} from './services/speak';
@@ -19,22 +18,31 @@ import './styles/chat.css';
 const loadQuoteSheet = () => import('./QuoteSheet');
 const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
 
-function spokenLine({step, buyer, note}: Moment): Line | undefined {
+function spokenLine(moment: Moment): Line | undefined {
+  const {step, note} = moment;
+  const deal = dealAt(moment);
   switch (step) {
     case 'start':
     case 'card':
-    case 'buyers':
-    case 'cost':
     case 'done':
-    case 'group':
-    case 'counter':
       return words[step].say;
     case 'readback':
-      return note && isComplete(note.details) ? words.readback.say(note.details) : undefined;
+      return deal && words.readback.say(deal.details);
     case 'unclear':
       return words.questions[nextQuestion(note?.details ?? {}) ?? 'product'];
+    case 'buyers':
+      return deal && (deal.matches.length > 0 ? words.buyers.say(deal.matches) : words.buyers.none(deal));
+    case 'cost':
+      return deal && words.cost.say(deal);
     case 'quote':
-      return words.quote.say(findBuyer(buyer).kgPerWeek);
+      return deal && words.quote.say(deal);
+    case 'group': {
+      if (!deal?.group) return;
+      const [wants, why] = [words.group.wants(deal.group), words.group.why(deal.group)];
+      return {hi: `${wants.hi}। ${why.hi}`, en: `${wants.en}. ${why.en}`};
+    }
+    case 'counter':
+      return deal && words.counter.say(deal.counter);
   }
 }
 
@@ -48,6 +56,9 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   // The cost check stays the newest message while its quote is open
   const newest = now.step === 'listening' ? -1 : flow.moments.findLastIndex(isMessage);
   const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
+  // The quote belongs to the last cost check, and keeps it while the sheet closes
+  const costMoment = flow.moments.findLast(({step}) => step === 'cost');
+  const quoteDeal = costMoment && dealAt(costMoment);
   const openQuote = async () => {
     try {
       await loadQuoteSheet();
@@ -62,7 +73,8 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   const [anotherAt, setAnotherAt] = useState<Moment>();
   const askAgain = (said: string, isOffline: boolean) => {
     if (!said && !isOffline) return words.listening.noWords;
-    return now.step === 'buyers' ? words.buyers.which : words.listening.unsure;
+    const matches = dealAt(now)?.matches ?? [];
+    return now.step === 'buyers' && matches.length > 1 ? words.buyers.which(matches) : words.listening.unsure;
   };
 
   // From the read-back on, she can say the button she wants. In a browser that can't turn speech into words,
@@ -72,7 +84,7 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     asked: now.note && nextQuestion(now.note.details),
     onNote: (note) => send({type: 'heard', note}),
     onWords: (said, isOffline) => {
-      const command = said === null ? nextEvent : findCommand(now.step, said);
+      const command = said === null ? nextEvent : findCommand(now, said, nextEvent);
       if (command) return follow(command);
       const line = askAgain(said ?? '', isOffline);
       setUnsureAbout({moment: now, said: said ?? '', line});
@@ -110,7 +122,8 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   const play = () => say(spokenLine(now));
   const giveAnother = () => {
     setAnotherAt(now);
-    say(words.counter.onlyThis);
+    const deal = dealAt(now);
+    if (deal) say(words.counter.onlyThis(deal.counter));
   };
 
   useEffect(() => {
@@ -241,6 +254,7 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
                 <MomentView
                   moment={moment}
                   isNewest={i === newest}
+                  main={nextEvent}
                   send={choose}
                   onSpeak={startNote}
                   onPlay={play}
@@ -274,11 +288,11 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
           )}
         </ChatMessageList>
       </ChatLayout>
-      {quoteStatus === 'ready' && (
+      {quoteStatus === 'ready' && quoteDeal && (
         <Suspense fallback={null}>
           <QuoteSheet
             isOpen={now.step === 'quote'}
-            buyer={findBuyer(now.buyer)}
+            deal={quoteDeal}
             returnFocusRef={returnFocusRef}
             onListen={play}
             onSend={() => choose({type: 'send'})}

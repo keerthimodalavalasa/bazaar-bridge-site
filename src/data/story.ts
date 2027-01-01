@@ -1,34 +1,57 @@
-// The one example the whole demo uses. Everything here is made up: SAMPLE DATA.
-// The numbers come from the team's GHCI plan. Change them there first, then here.
-// This file only holds numbers for the screens. It is not the pricing code.
+// The people and numbers that are made up: SAMPLE DATA. Sums on them are done in src/logic.
+import type {Details, Kind} from '../logic/note.ts';
 
-export const story = {
-  isSample: true,
-  seller: {name: 'Meena', product: 'Mango pickle', kgPerWeek: 20, pricePerKg: 180},
+/** Meena's own note. The demo uses it when the voice service can't be reached. */
+export const sampleDetails: Details = {
+  product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'},
+  kgPerWeek: 20,
+  pricePerKg: 180,
+};
+export const sellerName = 'Meena';
 
-  costs: {makePerKg: 140, deliverPerKg: 15, totalPerKg: 155, profitPerKg: 25},
+/** Until the page asks for her own costs */
+export const sampleCosts = {makePerKg: 140, deliverPerKg: 15};
 
-  // Sample buyers. Swap in the team's own sample data when it is ready.
-  buyers: [
-    {id: 'canteen', name: 'College canteen', km: 3, kgPerWeek: 20, paysUpTo: 185, reason: 'Needs what you make in a week'},
-    {id: 'hostel', name: 'Student hostel', km: 6, kgPerWeek: 15, paysUpTo: 180, reason: 'Pays your price'},
-    {id: 'hotel', name: 'Small hotel', km: 9, kgPerWeek: 10, paysUpTo: 190, reason: 'Pays the most, but is farther away'},
-  ],
+export type BuyerId = 'canteen' | 'hostel' | 'hotel' | 'women' | 'sweets' | 'store';
+export type Buyer = {
+  id: BuyerId;
+  km: number;
+  kgPerWeek: number;
+  /** What they buy, and the most they pay for one kilo */
+  paysUpTo: Partial<Record<Kind, number>>;
+};
 
-  groupOrder: {
-    buyer: 'Student hostel',
-    kg: 60,
-    when: 'this week',
-    split: [
-      {name: 'Meena', kg: 20},
-      {name: 'Producer 2', kg: 25},
-      {name: 'Producer 3', kg: 15},
-    ],
+export const buyers: readonly Buyer[] = [
+  {
+    id: 'canteen', km: 3, kgPerWeek: 20,
+    paysUpTo: {mango_pickle: 185, lemon_pickle: 160, other_pickle: 180, papad: 210, snacks: 270},
   },
+  {
+    id: 'hostel', km: 6, kgPerWeek: 15,
+    paysUpTo: {mango_pickle: 180, other_pickle: 175, papad: 200, snacks: 260, spices: 320},
+  },
+  {
+    id: 'hotel', km: 9, kgPerWeek: 10,
+    paysUpTo: {mango_pickle: 190, lemon_pickle: 175, other_pickle: 190, papad: 230, sweets: 420, spices: 350, ghee: 850},
+  },
+  {
+    id: 'women', km: 4, kgPerWeek: 10,
+    paysUpTo: {mango_pickle: 170, lemon_pickle: 170, snacks: 250, sweets: 380, bakery: 400},
+  },
+  {id: 'sweets', km: 5, kgPerWeek: 12, paysUpTo: {sweets: 450, snacks: 280, ghee: 820, bakery: 450}},
+  {
+    id: 'store', km: 2, kgPerWeek: 8,
+    paysUpTo: {lemon_pickle: 168, other_pickle: 170, papad: 220, spices: 340, ghee: 800, bakery: 420},
+  },
+];
 
-  counter: {buyerAsks: 150, resultPerKg: -5, minProfitPerKg: 10, lowestSafe: 165, suggest: 175, earnAtSuggested: 20},
-} as const;
-
-export type Buyer = (typeof story.buyers)[number];
-
-export const findBuyer = (id?: Buyer['id']): Buyer => story.buyers.find((buyer) => buyer.id === id) ?? story.buyers[0];
+/** One big order, and two more producers who can share it */
+export const groupOrder: {buyer: BuyerId; kg: number; paysPerKg: Partial<Record<Kind, number>>} = {
+  buyer: 'hostel',
+  kg: 60,
+  paysPerKg: {mango_pickle: 175, lemon_pickle: 170, other_pickle: 170, papad: 195, snacks: 250},
+};
+export const producers: readonly {id: number; kgPerWeek: number}[] = [
+  {id: 2, kgPerWeek: 25},
+  {id: 3, kgPerWeek: 20},
+];

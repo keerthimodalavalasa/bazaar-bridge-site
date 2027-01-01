@@ -1,7 +1,13 @@
 // What her note says, checked by plain code. The AI only points at words and numbers in the note.
 // A number that she didn't say never gets through, and then the page asks one question.
 
-export type Product = {hi: string; en: string};
+/** What sort of food it is, so that it can be matched with buyers */
+export const KINDS = [
+  'mango_pickle', 'lemon_pickle', 'other_pickle', 'papad', 'sweets', 'snacks', 'spices', 'ghee', 'bakery', 'other',
+] as const;
+export type Kind = (typeof KINDS)[number];
+
+export type Product = {hi: string; en: string; kind: Kind};
 export type Details = {product: Product; kgPerWeek: number; pricePerKg: number};
 export type Question = 'product' | 'quantity' | 'price';
 
@@ -19,11 +25,29 @@ export function nextQuestion({product, kgPerWeek, pricePerKg}: Partial<Details>)
 
 export const isComplete = (details: Partial<Details>): details is Details => nextQuestion(details) === undefined;
 
+/** Foods that plain code knows by their English name. The AI's own group is only for the rest. */
+const KNOWN: [RegExp, Kind][] = [
+  [/\bmango\b.*\b(pickle|achar|achaar)\b/, 'mango_pickle'],
+  [/\b(lemon|lime|nimbu)\b.*\b(pickle|achar|achaar)\b/, 'lemon_pickle'],
+  [/\b(pickles?|achar|achaar)\b/, 'other_pickle'],
+  [/\b(papad|papads|papadum|poppadom)\b/, 'papad'],
+  [/\b(laddu|laddoo|ladoo|barfi|burfi|chikki|halwa|peda|sweets?)\b/, 'sweets'],
+  [/\b(namkeen|chakli|murukku|chips|mathri|sev|bhujia|mixture)\b/, 'snacks'],
+  [/\b(masala|turmeric|spices?|(chill?i|coriander|cumin) powder)\b/, 'spices'],
+  [/^(\w+ )?ghee$/, 'ghee'],
+  [/\b(cakes?|biscuits?|cookies?|bread|rusk)\b/, 'bakery'],
+];
+
+/** The group of a food, which decides who can buy it */
+export const kindOf = (name: string, reading?: string): Kind =>
+  KNOWN.find(([pattern]) => pattern.test(name.toLowerCase()))?.[1] ?? KINDS.find((kind) => kind === reading) ?? 'other';
+
 /** What the AI gives back for a note */
 export type Reading = {
   product_words: string | null;
   product_hi: string | null;
   product_en: string | null;
+  product_kind: Kind;
   quantity: number | null;
   quantity_unit: 'kg' | 'g' | 'other' | 'not_said';
   quantity_period: 'week' | 'day' | 'month' | 'not_said';
@@ -95,7 +119,8 @@ export function checkReading(reading: Reading, said: string): Partial<Details> {
     return at >= 0;
   };
 
-  const product = {hi: clean(reading.product_hi), en: clean(reading.product_en)};
+  const name = clean(reading.product_en);
+  const product = {hi: clean(reading.product_hi), en: name, kind: kindOf(name, reading.product_kind)};
   const productWords = wordsIn(reading.product_words ?? '');
   const isSaid = productWords.length > 0 && productWords.every((word) => words.has(word));
   const isName = /^[\p{Script=Devanagari}\s-]{2,40}$/u.test(product.hi) && /^[a-z][a-z\s'-]{1,39}$/i.test(product.en);

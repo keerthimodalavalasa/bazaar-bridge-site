@@ -245,7 +245,7 @@ body {
   gap: 8px;
 }
 
-/* One bar. Each part is as wide as its kilos. */
+/* One bar. Each part is as wide as its kilos, but a small part still has room for its words. */
 .bb-split {
   display: flex;
   gap: 2px;
@@ -256,13 +256,14 @@ body {
 
 .bb-split > li {
   flex-basis: 0;
-  min-inline-size: 0;
+  min-inline-size: 72px;
 }
 
 .bb-part {
   margin-block-end: 4px;
   padding-block: 8px;
   text-align: center;
+  white-space: nowrap;
   background: var(--color-background-muted);
 }
 

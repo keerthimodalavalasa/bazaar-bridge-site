@@ -1,6 +1,6 @@
 # Bazaar Bridge website
 
-A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note is real and goes to Sarvam AI through our server. The screens after the product card still use sample data.
+A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds up to three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note is real and goes to Sarvam AI through our server. Every screen works out its numbers from that note. The buyers, her costs and the other producers are sample data.
 
 Meena may not be able to read, and she uses a basic phone. If a choice helps a visitor but makes it harder for her, choose her.
 

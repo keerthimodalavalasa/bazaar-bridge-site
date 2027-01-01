@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {checkReading, nextQuestion, shortAnswer, type Reading} from '../src/logic/note.ts';
+import {checkReading, kindOf, nextQuestion, shortAnswer, type Reading} from '../src/logic/note.ts';
 
-const mango = {product_words: 'आम का अचार', product_hi: 'आम का अचार', product_en: 'Mango pickle'};
+const mango = {product_words: 'आम का अचार', product_hi: 'आम का अचार', product_en: 'Mango pickle', product_kind: 'mango_pickle' as const};
 const reading = (changes: Partial<Reading>): Reading => ({
   ...mango,
   quantity: 20,
@@ -13,7 +13,7 @@ const reading = (changes: Partial<Reading>): Reading => ({
   ...changes,
 });
 const NOTE = 'मैं आम का अचार बनाती हूँ, हफ़्ते में 20 किलो, 1 किलो ₹180 का।';
-const product = {hi: 'आम का अचार', en: 'Mango pickle'};
+const product = {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle' as const};
 
 test('a full note gives all three details', () => {
   assert.deepEqual(checkReading(reading({}), NOTE), {product, kgPerWeek: 20, pricePerKg: 180});
@@ -81,4 +81,17 @@ test('the page asks for one missing detail at a time', () => {
   assert.equal(nextQuestion({product}), 'quantity');
   assert.equal(nextQuestion({product, kgPerWeek: 20}), 'price');
   assert.equal(nextQuestion({product, kgPerWeek: 20, pricePerKg: 180}), undefined);
+});
+
+test('plain code knows the common foods, and the AI only helps with the rest', () => {
+  assert.equal(kindOf('Mango pickle', 'other'), 'mango_pickle');
+  assert.equal(kindOf('Sweet lime pickle', 'other'), 'lemon_pickle');
+  assert.equal(kindOf('Garlic pickle', 'other'), 'other_pickle');
+  assert.equal(kindOf('Masala papad', 'spices'), 'papad');
+  assert.equal(kindOf('Ghee laddu', 'ghee'), 'sweets');
+  assert.equal(kindOf('Mango juice', 'other'), 'other');
+  assert.equal(kindOf('Coriander powder', 'other'), 'spices');
+  assert.equal(kindOf('Milk powder', 'other'), 'other');
+  assert.equal(kindOf('Gajak', 'sweets'), 'sweets');
+  assert.equal(kindOf('Honey', 'anything else'), 'other');
 });

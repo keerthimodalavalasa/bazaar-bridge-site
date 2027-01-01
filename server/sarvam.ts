@@ -1,6 +1,6 @@
 // The two calls to Sarvam AI: speech to text, and picking out the details. The key stays on the server.
 // Nothing here stores or prints what she said.
-import {checkReading, shortAnswer, type Heard, type Question, type Reading} from '../src/logic/note.ts';
+import {checkReading, KINDS, shortAnswer, type Heard, type Question, type Reading} from '../src/logic/note.ts';
 
 const API = 'https://api.sarvam.ai';
 const SPEECH_MODEL = 'saaras:v4';
@@ -55,6 +55,7 @@ const properties: Record<keyof Reading, object> = {
   product_words: orNull('string'),
   product_hi: orNull('string'),
   product_en: orNull('string'),
+  product_kind: {type: 'string', enum: KINDS},
   quantity: orNull('number'),
   quantity_unit: {type: 'string', enum: ['kg', 'g', 'other', 'not_said']},
   quantity_period: {type: 'string', enum: ['week', 'day', 'month', 'not_said']},
@@ -68,6 +69,14 @@ const SYSTEM = `You read one short note from a home food producer in India. It i
 product_words: the words in the note that name the food, copied exactly.
 product_hi: the short name of that food in Hindi, in Devanagari letters.
 product_en: the short name of that food in English, like "Mango pickle".
+product_kind: the group that food belongs to.
+- mango_pickle: pickle made of mango. lemon_pickle: pickle made of lemon or lime. other_pickle: any other pickle, or a pickle that isn't named.
+- papad: papad. ghee: ghee.
+- sweets: laddu, barfi, chikki, halwa and other Indian sweets.
+- snacks: namkeen, chakli, chips, mathri and other dry salty snacks.
+- spices: masala, haldi, chilli powder and other ground or whole spices.
+- bakery: cake, biscuits, cookies, bread.
+- other: only when none of these fits.
 quantity: the number for how much food is made. quantity_unit: its unit, "other" for packets, jars or pieces. quantity_period: week, day or month, or "not_said" if the note doesn't say.
 price_rupees: the number for the price. price_for: what that price buys. एक किलो, per kg or रुपये किलो is "1kg", आधा किलो is "500g", पाव किलो is "250g". A packet, a jar or everything together is "packet_or_lot". If the note gives only a price, "not_said".
 A range, or two different numbers for the same thing, is null. If she corrects herself, use the corrected number.
@@ -79,16 +88,16 @@ const example = (note: string, reading: Reading) => [
 ];
 const EXAMPLES = [
   ...example('मैं गाजर का अचार बनाती हूँ, हफ़्ते में 8 किलो, 1 किलो 210 रुपये का।', {
-    product_words: 'गाजर का अचार', product_hi: 'गाजर का अचार', product_en: 'Carrot pickle',
+    product_words: 'गाजर का अचार', product_hi: 'गाजर का अचार', product_en: 'Carrot pickle', product_kind: 'other_pickle',
     quantity: 8, quantity_unit: 'kg', quantity_period: 'week', price_rupees: 210, price_for: '1kg',
   }),
-  ...example('besan laddu 6 kg, 90 rs', {
-    product_words: 'besan laddu', product_hi: 'बेसन के लड्डू', product_en: 'Besan laddu',
-    quantity: 6, quantity_unit: 'kg', quantity_period: 'not_said', price_rupees: 90, price_for: 'not_said',
-  }),
   ...example('I sell 300 jars of honey in a month, 75 rupees for a quarter kilo.', {
-    product_words: 'honey', product_hi: 'शहद', product_en: 'Honey',
+    product_words: 'honey', product_hi: 'शहद', product_en: 'Honey', product_kind: 'other',
     quantity: 300, quantity_unit: 'other', quantity_period: 'month', price_rupees: 75, price_for: '250g',
+  }),
+  ...example('besan laddu 6 kg, 90 rs', {
+    product_words: 'besan laddu', product_hi: 'बेसन के लड्डू', product_en: 'Besan laddu', product_kind: 'sweets',
+    quantity: 6, quantity_unit: 'kg', quantity_period: 'not_said', price_rupees: 90, price_for: 'not_said',
   }),
 ];
 

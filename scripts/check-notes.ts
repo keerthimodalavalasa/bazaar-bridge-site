@@ -5,7 +5,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {extname} from 'node:path';
 import {CHAT_MODEL, understand} from '../server/sarvam.ts';
-import type {Question} from '../src/logic/note.ts';
+import type {Kind, Question} from '../src/logic/note.ts';
 
 type Test = {name: string; note: string | Blob; asked?: Question; product?: string; kg?: number; price?: number};
 
@@ -32,6 +32,12 @@ const typed: [note: string, product?: string, kg?: number, price?: number, asked
   ['मिर्च का अचार', 'chil', undefined, undefined, 'product'],
 ];
 
+/** The group that decides which buyers she sees */
+const KIND_OF: Record<string, Kind> = {
+  mango: 'mango_pickle', lemon: 'lemon_pickle', garlic: 'other_pickle', chil: 'other_pickle', papad: 'papad',
+  turmeric: 'spices', laddu: 'sweets', namkeen: 'snacks', ghee: 'ghee', jam: 'other',
+};
+
 const tests: Test[] = typed.map(([note, product, kg, price, asked]) => ({name: note, note, product, kg, price, asked}));
 
 const LIST = 'notes/expected.csv';
@@ -57,7 +63,8 @@ await Promise.all(
       try {
         const {details} = await understand(note, {key, asked, model});
         const isProductRight = product ? details.product?.en.toLowerCase().includes(product) : !details.product;
-        const isRight = isProductRight && details.kgPerWeek === kg && details.pricePerKg === price;
+        const kind = product && typeof note === 'string' ? KIND_OF[product] : details.product?.kind;
+        const isRight = isProductRight && details.product?.kind === kind && details.kgPerWeek === kg && details.pricePerKg === price;
         if (isRight) right += 1;
         else console.log(`WRONG ${name}\n      got ${JSON.stringify(details)}`);
       } catch (problem) {

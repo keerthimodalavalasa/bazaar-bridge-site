@@ -2,15 +2,15 @@ import type {ReactNode, RefObject} from 'react';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
-import type {Buyer} from './data/story';
 import {words} from './data/words';
+import type {Deal} from './logic/deal';
 import {MicNote, MicRow, Stuck} from './MicRow';
 import type {VoiceNote} from './useVoiceNote';
 import {Action, Words} from './Words';
 
 type Props = {
   isOpen: boolean;
-  buyer: Buyer;
+  deal: Deal;
   returnFocusRef: RefObject<HTMLElement | null>;
   onListen: () => void;
   onSend: () => void;
@@ -24,8 +24,8 @@ type Props = {
 };
 
 export function QuoteSheet(props: Props) {
-  const {isOpen, buyer, returnFocusRef, onListen, onSend, onChange, onClose, voice, onTapMic, onCancelSpeaking, unsure} = props;
-  const {title, rows, price} = words.quote.forBuyer(buyer);
+  const {isOpen, deal, returnFocusRef, onListen, onSend, onChange, onClose, voice, onTapMic, onCancelSpeaking, unsure} = props;
+  const {title, rows, price} = words.quote.forBuyer(deal);
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -47,7 +47,7 @@ export function QuoteSheet(props: Props) {
             <dd><Text size="xl" weight="bold">{price[1]}</Text></dd>
           </div>
         </dl>
-        <Words line={words.quote.say(buyer.kgPerWeek)} weight="semibold" />
+        <Words line={words.quote.say(deal)} weight="semibold" />
         <div className="bb-buttons">
           <Action line={words.quote.send} variant="primary" onClick={onSend} />
           <div className="bb-pair">

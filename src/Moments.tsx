@@ -8,16 +8,18 @@ import {words} from './data/words';
 import {Buyers} from './Buyers';
 import {CostCheck} from './CostCheck';
 import {CounterOffer} from './CounterOffer';
-import {story} from './data/story';
-import type {FlowEvent, Moment} from './flow';
+import {betterPrice, buyerPays, dealAt, type FlowEvent, type Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
-import {isComplete, nextQuestion} from './logic/note';
+import type {Counter} from './logic/deal';
+import {nextQuestion} from './logic/note';
 import {ProductCard} from './ProductCard';
 import {Action, Note, Words} from './Words';
 
 type Props = {
   moment: Moment;
   isNewest: boolean;
+  /** What the main button does now */
+  main?: FlowEvent;
   send: (event: FlowEvent) => void;
   onSpeak: () => void;
   onPlay: () => void;
@@ -38,7 +40,9 @@ function Message({children, buttons}: {children: ReactNode; buttons?: ReactNode}
   );
 }
 
-function CounterButtons({send, onAnother, wantsAnother}: Pick<Props, 'send' | 'onAnother' | 'wantsAnother'>) {
+type CounterProps = Pick<Props, 'send' | 'onAnother' | 'wantsAnother'> & {counter: Counter};
+
+function CounterButtons({counter, send, onAnother, wantsAnother}: CounterProps) {
   const lastRow = useRef<HTMLDivElement>(null);
   const {offer, another, onlyThis, noThanks} = words.counter;
 
@@ -49,8 +53,8 @@ function CounterButtons({send, onAnother, wantsAnother}: Pick<Props, 'send' | 'o
 
   return (
     <>
-      <div role="status">{wantsAnother && <Words line={onlyThis} weight="semibold" />}</div>
-      <Action line={offer} variant="primary" onClick={() => send({type: 'offer'})} />
+      <div role="status">{wantsAnother && <Words line={onlyThis(counter)} weight="semibold" />}</div>
+      <Action line={offer(counter)} variant="primary" onClick={() => send({type: 'offer'})} />
       <div className="bb-pair bb-last-row" ref={lastRow}>
         <Action line={another} onClick={onAnother} />
         <Action line={noThanks} onClick={() => send({type: 'noThanks'})} />
@@ -60,8 +64,10 @@ function CounterButtons({send, onAnother, wantsAnother}: Pick<Props, 'send' | 'o
 }
 
 export function MomentView(props: Props) {
-  const {moment, isNewest, send, onSpeak, onPlay, onAnother, wantsAnother, onOpenQuote, quoteFailed, quoteButtonRef} = props;
+  const {moment, isNewest, main, send, onSpeak, onPlay, onAnother, wantsAnother, onOpenQuote, quoteFailed, quoteButtonRef} = props;
   const {note} = moment;
+  const deal = dealAt(moment);
+  const newPrice = betterPrice(moment);
   switch (moment.step) {
     case 'start':
       return (
@@ -74,7 +80,7 @@ export function MomentView(props: Props) {
       );
 
     case 'readback':
-      if (!note || !isComplete(note.details)) return null;
+      if (!note || !deal) return null;
       return (
         <Message
           buttons={
@@ -87,9 +93,9 @@ export function MomentView(props: Props) {
             )
           }>
           <div className="bb-lines">
-            <Words line={note.details.product} size="xl" weight="semibold" />
-            <Words line={words.readback.quantity(note.details.kgPerWeek)} size="xl" weight="semibold" />
-            <Words line={words.readback.price(note.details.pricePerKg)} size="3xl" weight="bold" />
+            <Words line={deal.details.product} size="xl" weight="semibold" />
+            <Words line={words.readback.quantity(deal.details.kgPerWeek)} size="xl" weight="semibold" />
+            <Words line={words.readback.price(deal.details.pricePerKg)} size="3xl" weight="bold" />
             <Note line={note.isSample ? words.readback.sample : words.listening.heard(note.said)} />
           </div>
         </Message>
@@ -106,39 +112,63 @@ export function MomentView(props: Props) {
       );
 
     case 'card':
-      if (!note || !isComplete(note.details)) return null;
+      if (!deal) return null;
       return (
         <ChatMessage sender="assistant">
           <ChatMessageBubble variant="ghost" width="100%">
             <Words line={words.card.say} size="lg" weight="semibold" />
           </ChatMessageBubble>
-          <ProductCard {...note.details} />
+          <ProductCard {...deal.details} />
           {isNewest && (
             <div className="bb-buttons">
               <Action line={words.card.find} variant="primary" onClick={() => send({type: 'showBuyers'})} />
-              {!note.isSample && <Note line={words.card.sampleNext} />}
             </div>
           )}
         </ChatMessage>
       );
 
     case 'buyers':
+      if (!deal) return null;
+      if (deal.matches.length === 0) {
+        return (
+          <Message
+            buttons={
+              isNewest && (
+                <>
+                  {newPrice !== undefined && (
+                    <Action line={words.cost.usePrice(newPrice)} variant="primary" onClick={() => send({type: 'usePrice'})} />
+                  )}
+                  <Action line={words.readback.again} onClick={onSpeak} />
+                </>
+              )
+            }>
+            <Words line={words.buyers.none(deal)} size="lg" weight="semibold" />
+          </Message>
+        );
+      }
       return (
         <ChatMessage sender="assistant">
           <div className="bb-enter">
             <ChatMessageBubble variant="ghost" width="100%">
-              <Words line={words.buyers.show} size="lg" weight="semibold" />
+              <Words line={words.buyers.show(deal.matches.length)} size="lg" weight="semibold" />
             </ChatMessageBubble>
           </div>
-          <Buyers onChoose={isNewest ? (buyer) => send({type: 'choose', buyer}) : undefined} />
+          <Buyers matches={deal.matches} onChoose={isNewest ? (buyer) => send({type: 'choose', buyer}) : undefined} />
         </ChatMessage>
       );
 
     case 'cost':
+      if (!deal) return null;
       return (
         <Message
           buttons={
-            isNewest && (
+            isNewest && newPrice !== undefined ? (
+              <Action
+                line={buyerPays(moment, newPrice) ? words.cost.usePrice(newPrice) : words.cost.payers(newPrice)}
+                variant="primary"
+                onClick={() => send({type: 'usePrice'})}
+              />
+            ) : isNewest && (
               <>
                 <Action line={words.cost.makeQuote} variant="primary" clickAction={onOpenQuote} ref={quoteButtonRef} />
                 {quoteFailed && (
@@ -150,7 +180,7 @@ export function MomentView(props: Props) {
               </>
             )
           }>
-          <CostCheck price={story.seller.pricePerKg} result={story.costs.profitPerKg} />
+          <CostCheck deal={deal} />
         </Message>
       );
 
@@ -158,8 +188,12 @@ export function MomentView(props: Props) {
       return (
         <Message
           buttons={
-            isNewest && (
-              <Action line={words.done.bigger} variant="primary" onClick={() => send({type: 'biggerOrder'})} />
+            isNewest && main && (
+              <Action
+                line={main.type === 'biggerOrder' ? words.done.bigger : words.done.lower}
+                variant="primary"
+                onClick={() => send(main)}
+              />
             )
           }>
           <Words line={words.done.show} size="lg" weight="semibold" />
@@ -167,6 +201,7 @@ export function MomentView(props: Props) {
       );
 
     case 'group':
+      if (!deal?.group) return null;
       return (
         <Message
           buttons={
@@ -177,14 +212,15 @@ export function MomentView(props: Props) {
               </>
             )
           }>
-          <GroupOrder />
+          <GroupOrder group={deal.group} />
         </Message>
       );
 
     case 'counter':
+      if (!deal) return null;
       return (
-        <Message buttons={isNewest && <CounterButtons send={send} onAnother={onAnother} wantsAnother={wantsAnother} />}>
-          <CounterOffer isAccepted={moment.isAccepted} />
+        <Message buttons={isNewest && <CounterButtons counter={deal.counter} send={send} onAnother={onAnother} wantsAnother={wantsAnother} />}>
+          <CounterOffer deal={deal} isAccepted={moment.isAccepted} />
         </Message>
       );
 

@@ -10,7 +10,7 @@ type Call = {url: string; headers: Headers; body: unknown};
 
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), {status});
 const reading = {
-  product_words: 'आम का अचार', product_hi: 'आम का अचार', product_en: 'Mango pickle',
+  product_words: 'आम का अचार', product_hi: 'आम का अचार', product_en: 'Mango pickle', product_kind: 'mango_pickle',
   quantity: 20, quantity_unit: 'kg', quantity_period: 'week', price_rupees: 180, price_for: '1kg',
 };
 const answer = {choices: [{message: {content: JSON.stringify(reading)}}]};
@@ -40,7 +40,7 @@ test('a spoken note goes to speech, then to the chat model, with the key only in
   const text = await result.text();
   assert.deepEqual(JSON.parse(text), {
     said: 'आम का अचार 20 किलो ₹180 किलो',
-    details: {product: {hi: 'आम का अचार', en: 'Mango pickle'}, kgPerWeek: 20, pricePerKg: 180},
+    details: {product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'}, kgPerWeek: 20, pricePerKg: 180},
   });
   assert.equal(text.includes(KEY), false);
   assert.deepEqual(calls.map(({url}) => url), ['https://api.sarvam.ai/speech-to-text', 'https://api.sarvam.ai/v2/chat/completions']);
