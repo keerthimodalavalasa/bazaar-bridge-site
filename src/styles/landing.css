@@ -59,18 +59,30 @@
 }
 
 /* ---------- The bar and the menu behind the page ---------- */
+/* The menu is in front, because further down the part of the page above would cover it. It opens like a curtain:
+   the frame comes down with the page while its content goes the other way, so the words stand still. */
 .bb-menu {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 0;
+  z-index: 2;
+  block-size: var(--bb-drop);
+  overflow: clip;
+  visibility: hidden;
+  transform: translateY(-100%);
+  transition:
+    transform var(--bb-page) var(--bb-ease-drawer),
+    visibility 0s var(--bb-page);
+}
+
+.bb-menu-links {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  block-size: var(--bb-drop);
+  block-size: 100%;
   padding: 20px var(--bb-edge);
-  visibility: hidden;
-  transition: visibility 0s var(--bb-page);
+  transform: translateY(100%);
+  transition: transform var(--bb-page) var(--bb-ease-drawer);
 }
 
 .bb-menu a {
@@ -107,6 +119,10 @@
 .bb-menu-open .bb-menu {
   visibility: visible;
   transition-delay: 0s;
+}
+
+.bb-menu-open :is(.bb-menu, .bb-menu-links) {
+  transform: none;
 }
 
 .bb-menu-open .bb-sheet {
