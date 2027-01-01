@@ -1,127 +1,82 @@
-import {Button} from '@astryxdesign/core/Button';
-import {ChatMessage, ChatMessageBubble} from '@astryxdesign/core/Chat';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Icon} from '@astryxdesign/core/Icon';
-import {Text} from '@astryxdesign/core/Text';
+import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import {words} from './data/words';
-import {LandingMenu} from './LandingMenu';
-import {Phone} from './Phone';
-import {Words} from './Words';
+import {BadPrice} from './landing/BadPrice';
+import {End} from './landing/End';
+import {Hero} from './landing/Hero';
+import {HowItWorks} from './landing/HowItWorks';
+import {Rooftop} from './landing/Rooftop';
+import {WhatIsReal} from './landing/WhatIsReal';
 import './styles/landing.css';
 
-const {landing} = words;
-const {how, no, real} = landing;
-const quote = words.quote.forBuyer(landing.quote);
+const {name, menu, close, skip, tryDemo, how, no, real} = words.landing;
+const links = [
+  ['#how', how.title],
+  ['#no', no.title],
+  ['#real', real.title],
+  ['#demo', tryDemo],
+];
 
-function TryDemo() {
-  return <Button label={landing.tryDemo} href="#demo" variant="primary" size="lg" />;
-}
-
-function HowItWorks() {
-  return (
-    <section id="how" className="bb-section">
-      <Heading level={2} type="display-3" weight="bold">{how.title}</Heading>
-      <ol className="bb-steps">
-        <li>
-          <Heading level={3}>{how.speak}</Heading>
-          <Phone label={landing.voiceNote.en}>
-            <ChatMessage sender="user">
-              <ChatMessageBubble>
-                <Words line={landing.voiceNote} />
-              </ChatMessageBubble>
-            </ChatMessage>
-            <span className="bb-mic"><Icon icon="microphone" /></span>
-          </Phone>
-        </li>
-        <li>
-          <Heading level={3}>{how.check}</Heading>
-          <Phone label={`${landing.sum}. ${landing.earns.en}`}>
-            <ChatMessage sender="assistant">
-              <ChatMessageBubble>
-                <Text as="p" display="block" size="lg" weight="bold">{landing.sum}</Text>
-                <Words line={landing.earns} />
-              </ChatMessageBubble>
-            </ChatMessage>
-          </Phone>
-        </li>
-        <li>
-          <Heading level={3}>{how.quote}</Heading>
-          <Phone label={`${quote.title}. ${quote.quantity}. ${quote.price}.`}>
-            <ChatMessage sender="assistant">
-              <ChatMessageBubble>
-                <Text as="p" display="block" weight="semibold">{quote.title}</Text>
-                <Text as="p" display="block">{quote.quantity}</Text>
-                <Text as="p" display="block" size="lg" weight="bold">{quote.price}</Text>
-              </ChatMessageBubble>
-            </ChatMessage>
-          </Phone>
-        </li>
-      </ol>
-    </section>
-  );
-}
-
-function BadPrice() {
-  return (
-    <section id="no" className="bb-no">
-      <div className="bb-section">
-        <Heading level={2} type="display-3" weight="bold" color="inherit">{no.title}</Heading>
-        {[no.bad, no.good].map(({price, result}) => (
-          <p key={price}>
-            <Text display="block" size="3xl" weight="bold" color="inherit">{price}</Text>
-            <Text display="block" size="lg" color="inherit">{result}</Text>
-          </p>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function WhatIsReal() {
-  return (
-    <section id="real" className="bb-section">
-      <Heading level={2} type="display-3" weight="bold">{real.title}</Heading>
-      {real.parts.map(({title, text}) => (
-        <div key={title}>
-          <Heading level={3}>{title}</Heading>
-          <Text as="p" display="block">{text}</Text>
-        </div>
-      ))}
-      <Text as="p" display="block" weight="semibold">{real.team}</Text>
-      <TryDemo />
-    </section>
-  );
-}
-
+/** The landing page. Its menu lies behind it: the page drops down and shows it. */
 export function Landing() {
+  const [isOpen, setIsOpen] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  const openMenu = () => setIsOpen(true);
+  const closeMenu = () => {
+    setIsOpen(false);
+    button.current!.focus({preventScroll: true});
+  };
+  useEffect(() => {
+    if (isOpen) nav.current!.querySelector('a')!.focus({preventScroll: true});
+  }, [isOpen]);
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && isOpen) closeMenu();
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+
   return (
-    <div className="bb-landing">
-      <LandingMenu />
-      <main>
-        <section className="bb-hero">
-          <div className="bb-pitch">
-            <Heading level={1} type="display-2" weight="bold" textWrap="balance">{landing.title}</Heading>
-            <Text as="p" display="block" size="lg">{landing.sentence}</Text>
-            <TryDemo />
-            <Text as="p" display="block" type="supporting">{landing.demoNote}</Text>
-          </div>
-          <Phone label={landing.phone}>
-            <ChatMessage sender="user">
-              <ChatMessageBubble>
-                <Words line={landing.voiceNote} />
-              </ChatMessageBubble>
-            </ChatMessage>
-            <ChatMessage sender="assistant">
-              <ChatMessageBubble>
-                <Words line={landing.earns} size="lg" weight="bold" />
-              </ChatMessageBubble>
-            </ChatMessage>
-          </Phone>
-        </section>
-        <HowItWorks />
-        <BadPrice />
-        <WhatIsReal />
-      </main>
+    <div className={isOpen ? 'bb-landing bb-menu-open' : 'bb-landing'}>
+      <a className="bb-skip" href="#how">{skip}</a>
+      <nav id="bb-menu" className="bb-menu bb-dark" aria-label={menu} inert={!isOpen} ref={nav}>
+        {links.map(([href, label]) => (
+          <a key={href} href={href} onClick={() => setIsOpen(false)}>{label}</a>
+        ))}
+      </nav>
+      <div className="bb-sheet">
+        <header className="bb-bar">
+          <a className="bb-pill bb-logo" href="#top" onClick={() => setIsOpen(false)}>
+            <img src="/favicon.svg" alt="" width="32" height="32" />
+            {name}
+          </a>
+          <button
+            type="button"
+            className="bb-pill bb-menu-button"
+            aria-label={isOpen ? close : menu}
+            aria-expanded={isOpen}
+            aria-controls="bb-menu"
+            onClick={isOpen ? closeMenu : openMenu}
+            ref={button}>
+            <span aria-hidden="true">{menu}</span>
+            <span aria-hidden="true">{close}</span>
+          </button>
+        </header>
+        {/* A tap on the page closes the menu. With a keyboard, Escape and the button do that. */}
+        <div onClick={isOpen ? closeMenu : undefined}>
+          <main inert={isOpen}>
+            <Hero />
+            <HowItWorks />
+            <BadPrice />
+            <Rooftop />
+            <WhatIsReal />
+            <End />
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

@@ -92,8 +92,8 @@ export const bazaarTheme = {
     "--_astryx-pre-tempo-duration-slow": "700ms",
     "--_astryx-pre-tempo-duration-slow-max": "935ms",
     "--_astryx-motion-tempo": "1",
-    "--font-family-body": "\"Anek Latin Variable\", system-ui, \"Noto Sans Devanagari\", sans-serif",
-    "--font-family-heading": "\"Anek Latin Variable\", system-ui, \"Noto Sans Devanagari\", sans-serif",
+    "--font-family-body": "Anek, system-ui, \"Noto Sans Devanagari\", sans-serif",
+    "--font-family-heading": "Anek, system-ui, \"Noto Sans Devanagari\", sans-serif",
     "--font-family-code": "ui-monospace, \"SF Mono\", Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
     "--color-syntax-keyword": "light-dark(#6b187c, #efa8ff)",
     "--color-syntax-string": "light-dark(#0b5615, #a4d6a3)",
@@ -177,7 +177,7 @@ export const bazaarTheme = {
     "--color-background-muted": "light-dark(#DFEAE2, #DFEAE2)",
     "--color-background-inverted": "light-dark(#1b1b1b, #ffffff)",
     "--color-background-error-inverted": "light-dark(#af1320, #be4e49)",
-    "--color-accent": "light-dark(#1E6B3C, #1E6B3C)",
+    "--color-accent": "light-dark(#0E3B22, #0E3B22)",
     "--color-accent-muted": "light-dark(#0000000e, #ffffff0c)",
     "--color-neutral": "light-dark(#0000000F, #ffffff1A)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
@@ -186,7 +186,7 @@ export const bazaarTheme = {
     "--color-text-primary": "light-dark(#17231C, #17231C)",
     "--color-text-secondary": "light-dark(#4C5C52, #4C5C52)",
     "--color-text-disabled": "light-dark(#919191, #525252)",
-    "--color-text-accent": "light-dark(#1E6B3C, #1E6B3C)",
+    "--color-text-accent": "light-dark(#0E3B22, #0E3B22)",
     "--color-on-dark": "#ffffff",
     "--color-on-light": "#111111",
     "--color-on-accent": "light-dark(#FFFFFF, #FFFFFF)",
@@ -634,11 +634,11 @@ export const bazaarTheme = {
         "ratio": 1.2
       },
       "body": {
-        "family": "Anek Latin Variable",
+        "family": "Anek",
         "fallbacks": "system-ui, \"Noto Sans Devanagari\", sans-serif"
       },
       "heading": {
-        "family": "Anek Latin Variable",
+        "family": "Anek",
         "fallbacks": "system-ui, \"Noto Sans Devanagari\", sans-serif"
       },
       "code": {

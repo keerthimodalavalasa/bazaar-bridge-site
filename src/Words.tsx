@@ -1,4 +1,5 @@
 import {Button, type ButtonProps} from '@astryxdesign/core/Button';
+import {Heading} from '@astryxdesign/core/Heading';
 import {Text, type TextProps} from '@astryxdesign/core/Text';
 import type {Line} from './data/words';
 
@@ -12,10 +13,20 @@ export function Words({line, size, weight}: {line: Line; size?: TextProps['size'
   );
 }
 
+/** What the page asks or tells her at this step, as large as it fits */
+export function Ask({line, size = 'long'}: {line: Line; size?: 'short' | 'long' | 'title'}) {
+  return (
+    <div className={`bb-ask bb-ask-${size}`}>
+      <Heading level={1} textWrap="balance"><span lang="hi">{line.hi}</span></Heading>
+      <Text as="p" display="block" type="supporting">{line.en}</Text>
+    </div>
+  );
+}
+
 /** A small line about the demo */
 export function Note({line}: {line: Line}) {
   return (
-    <div>
+    <div className="bb-note">
       <Text as="p" display="block" type="supporting"><span lang="hi">{line.hi}</span></Text>
       <Text as="p" display="block" type="supporting">{line.en}</Text>
     </div>

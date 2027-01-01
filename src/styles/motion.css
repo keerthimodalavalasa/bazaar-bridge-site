@@ -3,9 +3,12 @@
 :root {
   --bb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --bb-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --bb-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --bb-press: 140ms;
+  --bb-hover: 200ms;
   --bb-enter: 240ms;
   --bb-exit: 160ms;
+  --bb-page: 320ms;
 
   /* Haldi yellow is for the microphone and nothing else */
   --bb-mic: #f2b01e;
@@ -13,7 +16,7 @@
   --bb-mic-size: 80px;
 }
 
-/* A new message, card or price arriving in the chat */
+/* A new step or card arriving on the page */
 .bb-enter {
   transition:
     opacity var(--bb-enter) var(--bb-ease-out),
@@ -27,6 +30,52 @@
   }
 }
 
+/* The bars wait while her note is understood */
+.bb-waits > span {
+  animation: bb-wait 900ms var(--bb-ease-in-out) infinite alternate;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes bb-wait {
+  to {
+    transform: scaleY(0.5);
+  }
+}
+
+/* A ring around the microphone while the voice is on its way */
+.bb-mic[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--bb-mic-ink);
+  border-radius: 50%;
+  opacity: 0;
+  animation: bb-ring 900ms var(--bb-ease-out) infinite;
+}
+
+@keyframes bb-ring {
+  from {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+/* From one page to the other. The microphone travels along. */
+::view-transition-group(*) {
+  animation-duration: var(--bb-page);
+  animation-timing-function: var(--bb-ease-in-out);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--bb-enter);
+  animation-timing-function: ease;
+}
+
 /* Three buyers arrive one after another. The gaps get shorter, so it feels natural. */
 .bb-buyers > :nth-child(2) {
   transition-delay: 60ms;
@@ -37,6 +86,7 @@
 
 /* The microphone */
 .bb-mic {
+  position: relative;
   inline-size: var(--bb-mic-size);
   block-size: var(--bb-mic-size);
   border: 0;
@@ -46,16 +96,37 @@
   display: grid;
   place-items: center;
   touch-action: manipulation;
-  transition: transform var(--bb-press) var(--bb-ease-out);
+  transition:
+    transform var(--bb-press) var(--bb-ease-out),
+    box-shadow var(--bb-hover) ease;
 }
 
-.bb-mic:active {
-  transform: scale(0.96);
+/* The Astryx icon is 20px. This makes it 36px inside the big circle. */
+.bb-mic svg {
+  transform: scale(1.8);
+}
+
+button.bb-mic {
+  cursor: pointer;
+}
+
+button.bb-mic:active {
+  transform: scale(0.94);
 }
 
 .bb-mic:focus-visible {
-  outline: 3px solid var(--bb-mic-ink);
+  outline: 3px solid var(--bb-focus, var(--bb-mic-ink));
   outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.bb-mic:hover {
+    box-shadow: 0 0 0 8px rgb(23 35 28 / 0.12);
+  }
+
+  .bb-dark button.bb-mic:hover {
+    box-shadow: 0 0 0 8px rgb(255 255 255 / 0.16);
+  }
 }
 
 /* People who ask their phone for less motion get fades and no movement */
@@ -72,8 +143,20 @@
     transition-delay: 0ms !important;
   }
   .bb-mic,
-  .bb-mic:active {
+  button.bb-mic:active {
     transition: none;
     transform: none;
+  }
+  .bb-waits > span,
+  .bb-mic[aria-busy='true']::after {
+    animation: none;
+  }
+  .bb-mic[aria-busy='true']::after {
+    opacity: 0.5;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

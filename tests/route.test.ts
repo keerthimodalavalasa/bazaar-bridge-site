@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {test, type TestContext} from 'node:test';
-import {noteRoute, quoteRoute, speakRoute} from '../server/route.ts';
+import netlifyFunction, {config} from '../netlify/functions/api.mts';
+import {noteRoute, quoteRoute, routesFor, speakRoute} from '../server/route.ts';
+import {forNode} from '../server/vite.ts';
 
 const KEY = 'test-key';
 type Call = {url: string; headers: Headers; body: unknown};
@@ -19,11 +21,11 @@ async function start(
   t: TestContext, key: string | undefined, respond: (call: Call) => Response = () => json({}), routeOf = noteRoute,
 ) {
   const calls: Call[] = [];
-  const route = routeOf(key, async (url, init) => {
+  const route = forNode(routeOf(key, async (url, init) => {
     const call = {url: String(url), headers: new Headers(init?.headers), body: init?.body};
     calls.push(call);
     return respond(call);
-  });
+  }));
   const server = createServer((request, response) => void route(request, response));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
@@ -86,6 +88,8 @@ test('without a key it says so, and calls nobody', async (t) => {
 test('another website, a wrong type and a big body are refused', async (t) => {
   const {calls, post} = await start(t, KEY);
   assert.equal((await post('note', 'text/plain', '', 'https://example.com')).status, 403);
+  // A path that looks like another address must not change what our own page is
+  assert.equal((await post('note', 'text/plain', '/example.com/', 'http://example.com')).status, 403);
   assert.equal((await post('{}', 'application/json')).status, 415);
   assert.equal((await post('a'.repeat(3000), 'text/plain')).status, 413);
   assert.equal(calls.length, 0);
@@ -194,7 +198,7 @@ test('the speaking address takes only a short Hindi line from our own page', asy
   assert.equal((await post('नमस्ते', 'audio/webm')).status, 415);
   assert.equal((await post('Read my book', 'text/plain')).status, 400);
   assert.equal((await post('', 'text/plain')).status, 400);
-  assert.equal((await post('क'.repeat(700), 'text/plain')).status, 413);
+  assert.equal((await post('क'.repeat(401), 'text/plain')).status, 413);
   assert.equal(calls.length, 0);
 });
 
@@ -207,4 +211,16 @@ test('a voice that fails or is silent is an error, so the page can use its own, 
   const lines = logged.mock.calls.map(({arguments: [line]}) => String(line)).join();
   assert.match(lines, /402 insufficient_quota_error.*no sound/);
   assert.equal(/155|खर्च/.test(lines) || lines.includes(KEY), false);
+});
+
+test('the Netlify function answers the same addresses, and no others', async () => {
+  const site = 'https://bazaar-bridge.example';
+  const ask = (path: string, init?: RequestInit) => netlifyFunction(new Request(site + path, init));
+  assert.deepEqual(config.path, Object.keys(routesFor(undefined)));
+  assert.ok(config.rateLimit.windowLimit > 0 && config.rateLimit.aggregateBy.includes('ip'));
+  for (const path of config.path) assert.deepEqual(await (await ask(path)).json(), {isConnected: false});
+  assert.equal((await ask('/api/other')).status, 404);
+  const post = (origin: string) => ask('/api/note', {method: 'POST', body: 'note', headers: {origin, 'content-type': 'text/plain'}});
+  assert.equal((await post('https://example.com')).status, 403);
+  assert.equal((await post(site)).status, 503);
 });

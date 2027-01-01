@@ -3,42 +3,46 @@ import {Text} from '@astryxdesign/core/Text';
 import {words} from './data/words';
 import type {Counter} from './logic/deal';
 import type {PriceCheck} from './logic/price';
-import {Words} from './Words';
+import {Ask, Words} from './Words';
 
-type Props = {counter: Counter; check: PriceCheck; isAccepted?: boolean};
-
-/** The buyer's price with what it means for her. When she accepts, the price changes in the same place. */
-export function CounterOffer({counter, check, isAccepted}: Props) {
-  const {asks, offered, suggest, why} = words.counter;
+/** The buyer's price with what it means for her, and the price to answer with */
+export function CounterOffer({counter, check}: {counter: Counter; check: PriceCheck}) {
+  const {asks, suggest, why} = words.counter;
   const {result, rupees} = words.cost;
-  const isLoss = counter.atAsked.status === 'loss';
-  const isSamePrice = counter.suggest === counter.asks;
+  const {atAsked} = counter;
   return (
-    <div className="bb-lines">
-      <Words line={isAccepted ? offered(counter) : asks(counter)} size="lg" weight="semibold" />
-      {isAccepted ? (
-        <div className="bb-result bb-ask">
+    <>
+      <Ask line={asks(counter)} size="title" />
+      <div className="bb-rows bb-light">
+        <div className="bb-result bb-offer" data-status={atAsked.status === 'loss' ? 'loss' : 'low'}>
+          <Text size="3xl" weight="bold">{rupees(counter.asks)}</Text>
+          <Words line={result(atAsked.profitPerKg)} weight="semibold" />
+          {atAsked.status === 'loss' && <Icon icon="warning" size="lg" />}
+        </div>
+        <div className="bb-padded">
+          <Words line={suggest(counter)} size="2xl" weight="bold" />
+          <Words line={why(check)} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The price she agreed to. It stays on the screen after she has answered the buyer. */
+export function AcceptedOffer({counter}: {counter: Counter}) {
+  const {result, rupees} = words.cost;
+  return (
+    <>
+      <Ask line={words.counter.offered(counter)} size="title" />
+      <div className="bb-rows bb-light">
+        <div className="bb-result bb-offer" data-status="safe">
           <div>
-            {!isSamePrice && <del><Text color="secondary" size="lg">{rupees(counter.asks)}</Text></del>}
-            <div className="bb-enter">
-              <Text size="3xl" weight="bold">{rupees(counter.suggest)}</Text>
-            </div>
+            {counter.suggest !== counter.asks && <del><Text size="lg" color="inherit">{rupees(counter.asks)}</Text></del>}
+            <Text display="block" size="3xl" weight="bold">{rupees(counter.suggest)}</Text>
           </div>
           <Words line={result(counter.profitAtSuggested)} weight="semibold" />
         </div>
-      ) : (
-        <>
-          <div className={isLoss ? 'bb-loss bb-ask' : 'bb-result bb-ask'}>
-            <Text size="3xl" weight="bold">{rupees(counter.asks)}</Text>
-            {isLoss && <Icon icon="warning" size="lg" />}
-            <Words line={result(counter.atAsked.profitPerKg)} weight="semibold" />
-          </div>
-          <div>
-            <Words line={suggest(counter)} size="xl" weight="bold" />
-            <Words line={why(check)} />
-          </div>
-        </>
-      )}
-    </div>
+      </div>
+    </>
   );
 }

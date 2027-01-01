@@ -2,11 +2,11 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Theme} from '@astryxdesign/core/theme';
 
-// Order matters: font, reset, components, our theme, our motion.
-import '@fontsource-variable/anek-latin/wght.css';
+// Order matters: reset, components, our theme, our base, our motion.
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import './theme/bazaar.css';
+import './styles/base.css';
 import './styles/motion.css';
 
 import {bazaarTheme} from './theme/bazaar.js';

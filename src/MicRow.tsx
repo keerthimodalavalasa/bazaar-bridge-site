@@ -1,4 +1,4 @@
-// The microphone with Cancel on its left and the time on its right. The chat and the quote sheet both use it.
+// The microphone with Cancel on its left and the time on its right. It is at the bottom of every step.
 import type {ReactNode, Ref} from 'react';
 import {Text} from '@astryxdesign/core/Text';
 import {words, type Line} from './data/words';
@@ -11,25 +11,27 @@ type RowProps = {
   voice: VoiceNote;
   onTap: () => void;
   onCancel: () => void;
-  /** What is on the left while nobody speaks */
+  /** What is on both sides while nobody speaks */
   left?: ReactNode;
+  right?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 };
 
-export function MicRow({voice, onTap, onCancel, left, ref}: RowProps) {
+export function MicRow({voice, onTap, onCancel, left, right, ref}: RowProps) {
   const isListening = voice.isOn && voice.phase !== 'stuck';
   return (
     <div className="bb-row">
       <div>{voice.isOn ? <Action line={words.listening.cancel} variant="ghost" onClick={onCancel} /> : left}</div>
       <Mic isListening={isListening} onClick={onTap} ref={ref} />
-      <div className="bb-time">
-        {isListening && (
-          <>
-            {voice.recording && <SoundBars recording={voice.recording} />}
-            <Text size="lg" hasTabularNumbers>{`0:${String(voice.seconds).padStart(2, '0')}`}</Text>
-          </>
-        )}
-      </div>
+      {isListening ? (
+        <div className="bb-time">
+          {/* A whole note has its bars in the middle of the page */}
+          {voice.recording && !voice.isNote && <SoundBars recording={voice.recording} count={5} />}
+          <Text size="lg" hasTabularNumbers>{`0:${String(voice.seconds).padStart(2, '0')}`}</Text>
+        </div>
+      ) : (
+        <div>{right}</div>
+      )}
     </div>
   );
 }
@@ -47,7 +49,7 @@ export function MicNote({voice}: {voice: VoiceNote}) {
 /** She spoke, but it isn't clear which button she means */
 export function Unsure({line, said}: {line: Line; said: string}) {
   return (
-    <div className="bb-lines" role="status">
+    <div className="bb-card bb-light bb-enter" role="status">
       <Words line={line} size="lg" weight="semibold" />
       {said && <Note line={words.listening.heard(said)} />}
     </div>
@@ -65,7 +67,7 @@ export function stuckLine({problem, isNote}: VoiceNote, needsNumber: boolean): L
 /** It says what is wrong. Only a whole note can go on with the sample, and only when she taps it. */
 export function Stuck({voice, line, onSample}: {voice: VoiceNote; line: Line; onSample?: () => void}) {
   return (
-    <div className="bb-buttons" role="status">
+    <div className="bb-card bb-light bb-enter" role="status">
       <Words line={line} size="lg" weight="semibold" />
       {voice.isNote && onSample && <Action line={words.listening.useSample} variant="primary" onClick={onSample} />}
     </div>

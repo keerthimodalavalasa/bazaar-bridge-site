@@ -19,7 +19,6 @@ const rupees = (value: number) => `₹${number(value)}`;
 /** The sample story, for the landing page */
 const sample = makeDeal(findSale(sampleDetails, 'canteen'), sampleCosts);
 const lowOffer = sampleOffer(sampleDetails.pricePerKg);
-const answer = makeDeal(sample, sampleCosts, lowOffer).counter!;
 
 const join = (...lines: Line[]): Line => ({hi: lines.map(({hi}) => hi).join(' '), en: lines.map(({en}) => en).join(' ')});
 
@@ -117,24 +116,42 @@ export const words = {
   // The landing page is for judges and other visitors, so it is in English
   landing: {
     title: 'Speak once. Get a safe quote.',
+    giant: {left: 'Speak', right: 'once.'},
+    second: 'Get a safe quote.',
     sentence: "Bazaar Bridge turns a voice note into a quote that covers the seller's costs.",
     tryDemo: 'Try the demo',
     demoNote: 'Demo with sample data',
-    phone: 'A sample chat. Meena says what she makes, and the page tells her what she earns.',
+    skip: 'Skip to how it works',
+    hear: 'Hear her note',
+    stop: 'Stop',
+    noVoice: 'This browser has no Hindi voice',
+    jar: 'A brown and white pickle jar with a cotton cloth tied on top',
+    terrace: 'Pickle jars standing in the sun on a rooftop',
+    tag: {price: `₹${sampleDetails.pricePerKg}`, unit: 'per kg'},
     voiceNote: {
       hi: `मैं आम का अचार बनाती हूँ, हफ़्ते में ${sampleDetails.kgPerWeek} किलो, एक किलो ₹${sampleDetails.pricePerKg} का।`,
       en: `I make mango pickle, ${sampleDetails.kgPerWeek} kg a week, ₹${sampleDetails.pricePerKg} per kg.`,
     },
     name: 'Bazaar Bridge',
     menu: 'Menu',
+    close: 'Close',
     how: {title: 'How it works', speak: 'Speak once', check: 'Check the cost', quote: 'Get the quote'},
     earns: result(sample.check.profitPerKg),
-    sum: `₹${sampleDetails.pricePerKg} - ₹${sample.check.costPerKg} = ₹${sample.check.profitPerKg}`,
+    sum: `₹${sampleDetails.pricePerKg} − ₹${sample.check.costPerKg} = ₹${sample.check.profitPerKg}`,
     quote: sample,
     no: {
       title: 'It says no to a bad price',
-      bad: {price: `At ₹${answer.asks}`, result: `she loses ₹${-answer.atAsked.profitPerKg} on every kg.`},
-      good: {price: `At ₹${answer.suggest}`, result: `she earns ₹${answer.profitAtSuggested} on every kg.`},
+      move: 'Move the price',
+      cost: 'Her cost',
+      price: 'Price',
+      perKg: (price: number) => perKilo(price).en,
+      at: (price: number) => `At ${rupees(price)}`,
+      result: ({status, profitPerKg, lowestSafe}: PriceCheck) => {
+        if (status === 'safe') return `she earns ${rupees(profitPerKg)} on every kg.`;
+        if (status === 'loss') return `she loses ${rupees(-profitPerKg)} on every kg.`;
+        const keeps = profitPerKg === 0 ? 'she earns nothing.' : `she keeps only ${rupees(profitPerKg)}.`;
+        return `${keeps} Don't sell below ${rupees(lowestSafe)}.`;
+      },
     },
     real: {
       title: 'What is real',
@@ -164,8 +181,10 @@ export const words = {
           text: 'Choosing buyers, and working out the profit, the lowest safe price, the group split and the counter-offer from her own price and costs. It makes no quote below her safe price. A language model can get a sum wrong, and she would pay for it.',
         },
       ],
-      team: 'Made by team Duthi for the GHCI 27 hackathon.',
     },
+    end: {left: 'Try the', right: 'demo'},
+    team: 'Made by team Duthi for the GHCI 27 hackathon.',
+    pictures: 'Demo with sample data. Pictures made with AI.',
   },
 
   mic: {
@@ -344,7 +363,7 @@ export const words = {
     // The buyer reads this part, so it is only in the buyer's language.
     forBuyer: ({buyer, details, kg}: Deal) => ({
       title: buyer ? `Quote for ${buyerNames[buyer.id].en}` : 'Quote',
-      from: sellerName,
+      from: `From ${sellerName}`,
       product: details.product.en,
       quantity: perWeek(kg).en,
       price: perKilo(details.pricePerKg).en,
@@ -370,10 +389,6 @@ export const words = {
     send: {hi: 'खरीदार को भेजिए', en: 'Send to buyer'},
     change: {hi: 'कुछ बदलिए', en: 'Change something'},
     close: {hi: 'बंद करें', en: 'Close'},
-    noInternet: {
-      hi: 'इंटरनेट नहीं है। नेटवर्क देखकर फिर से दबाइए।',
-      en: 'No internet. Check your network and tap again.',
-    },
     say: ({hi, en}: Line): Line => ({hi: `मैं यह लिखूँगी: ${hi} क्या भेज दूँ?`, en: `I will write: ${en} Shall I send it?`}),
   },
 

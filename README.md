@@ -40,7 +40,7 @@ Speak or type one of these. When the page asks for costs, answer 140 and then 15
 | Mango pickle, 20 kg a week, ₹150 per kg | A warning: she would lose ₹5 on every kg. There is no quote, and ₹165 is offered as the safe price |
 | Mango pickle, 20 kg a week | It asks one question, the price. "180" is enough as an answer |
 
-A phone needs HTTPS for its microphone. On the computer that runs the site, `localhost` works without it.
+A phone needs HTTPS for its microphone. On the computer that runs the site, `localhost` works without it. For a link with HTTPS, see [Put it online](#put-it-online).
 
 ## What works, and what is sample data
 
@@ -80,7 +80,7 @@ flowchart LR
 
 AI understands her, writes words and speaks. It never decides about money. A language model can get a sum wrong, and she would pay for it.
 
-The page uses React, TypeScript, Vite and the Astryx design system. The server part is three routes in `server/` that run inside the Vite server, with no database.
+The page uses React, TypeScript, Vite and the Astryx design system. The server part is three routes in `server/`, with no database. On a computer they run inside the Vite server, and online they run as one Netlify function.
 
 ## AI models
 
@@ -123,14 +123,14 @@ We used no outside dataset and trained no model.
 
 **Security**
 
-- The key is only on the server, in `.env`, which Git ignores. `npm run check:push` looks for keys in every commit.
-- The server routes refuse requests from other websites, content that is too big, and content of the wrong kind.
+- The key is only on the server: in `.env`, which Git ignores, or in Netlify's settings. `npm run check:push` looks for keys in every commit.
+- The server routes refuse requests from other websites, content that is too big, and content of the wrong kind. Online, each visitor can make 60 requests a minute.
 - Instructions hidden in a note can't change a price, because code accepts only numbers that are in her words, and she confirms them.
 
 **Where her words go**
 
 - Her notes and answers go to Sarvam AI to be understood. So do the lines that are read aloud, with her product, price, costs and profit in them. The first screen says so before she speaks.
-- Our server doesn't store or log what she says or hears.
+- Our server doesn't store or log what she says or hears. Online, her words pass through Netlify's servers on the way to Sarvam AI.
 - [Sarvam AI's privacy policy](https://www.sarvam.ai/privacy-policy) says that it may train its models on what it receives, unless the owner of the key opts out in the account settings.
 - When she says a button's name, the browser turns it into words. In Chrome that happens on the device if Hindi is downloaded. Otherwise it happens on the servers of the browser's maker.
 
@@ -146,11 +146,12 @@ Run on January 1, 2027, with Sarvam AI's live service.
 
 | Test | Result |
 | --- | --- |
-| Unit tests: notes, costs, prices, screens, server and voice (`npm test`) | 95 of 95 pass |
+| Unit tests: notes, costs, prices, screens, server and voice (`npm test`) | 96 of 96 pass |
 | Typed notes and answers about money, understood right (`npm run check:notes`) | 37 of 37 |
 | Quotes that follow our rules, for each sample buyer and food (`npm run check:quotes`) | 32 of 32 |
 | Spoken sentences in which every number is right (`npm run check:voice`) | 45 of 45 |
-| Scripted runs in Chrome at phone size: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
+| Scripted runs in Chrome at phone size, before the new design: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
+| The whole sample story in Chrome in the new design, at 10 screen sizes from 320 to 1920 pixels wide, with stand-in answers instead of the live service | 10 of 10 pass |
 | A 28-second note is understood in | About 2 seconds |
 | She hears an answer after | 0.5 to 1.4 seconds |
 
@@ -163,7 +164,7 @@ The spoken notes in these tests are computer-made Hindi voices, and the script f
 - The check for claims in a quote uses lists of words, so it can miss an unusual claim. It also can't tell if the Hindi and the English mean exactly the same.
 - She hears only Hindi, and the buyer reads only English.
 - Every quote is signed "Meena".
-- The server routes have no limit on the number of requests. Before the site goes online for everyone, they need one, and a server of their own instead of Vite's.
+- Online, the limit on requests is for each visitor. There is no limit for all visitors together, so the Sarvam AI account should hold only a small balance.
 
 ## Cost and next steps
 
@@ -176,6 +177,16 @@ To use this for real, we would add these, in this order. None of them is built y
 3. A way to send the quote, for example on WhatsApp.
 4. More languages. The voice we use speaks ten Indian languages and English.
 
+## Put it online
+
+`netlify.toml` and `netlify/functions/api.mts` are ready for [Netlify](https://www.netlify.com). We tested the function with Netlify's own bundler on a computer, not on Netlify itself yet.
+
+1. In Netlify, add a new project from this repository. Keep the build settings that it finds.
+2. In the project's environment variables, add `SARVAM_API_KEY` and mark it as a secret.
+3. Deploy again, so that the function gets the key.
+
+Without the key, the link still shows the sample story. On the free plan the function runs in the USA, so answers take longer than on a computer in India.
+
 ## For developers
 
 - `npm run check` runs lint, tests, types, the build and the size limits. The first screen may load at most 230 KB of JavaScript, for slow phones.
@@ -186,8 +197,10 @@ To use this for real, we would add these, in this order. None of them is built y
 | --- | --- |
 | `src/logic/` | Checking her words, and everything about money |
 | `src/data/` | All texts in Hindi and English, and the sample data |
+| `src/landing/` | The moving parts of the landing page |
 | `src/services/` | Recording, and the calls from the page to our server |
 | `server/` | The three routes, and the calls to Sarvam AI |
+| `netlify/` | The same routes as a Netlify function |
 | `tests/`, `scripts/` | The unit tests, and the live checks |
 
 ## Made with
@@ -199,7 +212,9 @@ Speech to text, the language model and the Hindi voice are services of Sarvam AI
 | React and React DOM | MIT |
 | Astryx by Meta: core, neutral theme and command line tool | MIT |
 | StyleX | MIT |
-| Anek Latin, through Fontsource | SIL Open Font License 1.1 |
+| Anek Latin and Anek Devanagari, as our own small files in `src/fonts/` | SIL Open Font License 1.1 |
 | Vite, TypeScript, Oxlint | MIT, Apache 2.0, MIT |
+
+The pictures in `src/pictures/` were made with an AI image model. They show no real person, product or place.
 
 The motion curves follow Emil Kowalski's design skill (MIT). The site was built with the help of an AI coding assistant.

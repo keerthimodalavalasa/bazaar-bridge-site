@@ -1,0 +1,176 @@
+/* Fonts, brand colours and the two page grounds.
+   The Hindi file has one weight, so a phone loads 76 KB and not 200. */
+@font-face {
+  font-family: Anek;
+  src: url('../fonts/anek-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026, U+2212;
+}
+
+@font-face {
+  font-family: Anek;
+  src: url('../fonts/anek-rupee.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+
+/* If this one is late, her phone's own Hindi font stays, so the words never jump while she reads */
+@font-face {
+  font-family: Anek;
+  src: url('../fonts/anek-devanagari.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: fallback;
+  unicode-range: U+0900-097F, U+200C-200D, U+25CC;
+}
+
+:root {
+  /* Raw mango and mango leaf, from the sample product */
+  --bb-leaf: #c6dd7e;
+  --bb-deep: #0e3b22;
+  --bb-green: #1e6b3c;
+  --bb-milk: #f7f9f7;
+  --bb-white: #ffffff;
+  --bb-ink: #17231c;
+  --bb-soft: #4c5c52;
+  --bb-loss: #a3231b;
+}
+
+html {
+  background: var(--bb-deep);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+html:has(.bb-page) {
+  background: var(--bb-leaf);
+}
+
+body {
+  background: none;
+  overflow-anchor: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The Hindi letters have one weight. The numbers between them get the same one. */
+[lang='hi'] {
+  font-weight: 600;
+}
+
+/* Only for screen readers */
+.bb-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bb-focus, var(--bb-deep));
+  outline-offset: 4px;
+}
+
+/* Dark ground: the same Astryx parts, with light words and a light button */
+.bb-dark {
+  --bb-focus: var(--bb-white);
+  --color-text-primary: var(--bb-milk);
+  --color-text-secondary: var(--bb-milk);
+  --color-text-accent: var(--bb-leaf);
+  --color-accent: var(--bb-leaf);
+  --color-on-accent: var(--bb-deep);
+  color: var(--bb-milk);
+  background: var(--bb-deep);
+}
+
+/* White paper and cards on a dark or a green ground */
+.bb-light {
+  --bb-focus: var(--bb-deep);
+  --color-text-primary: var(--bb-ink);
+  --color-text-secondary: var(--bb-soft);
+  --color-text-accent: var(--bb-deep);
+  --color-accent: var(--bb-deep);
+  --color-on-accent: var(--bb-white);
+  color: var(--bb-ink);
+  background: var(--bb-white);
+}
+
+/* The quote, on paper */
+.bb-paper {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--bb-white);
+  box-shadow:
+    0 1px 0 rgb(14 59 34 / 0.12),
+    0 18px 40px -18px rgb(14 59 34 / 0.35);
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+.bb-paper p {
+  margin: 0;
+  color: inherit;
+}
+
+.bb-paper .bb-paper-title {
+  margin-block-end: 12px;
+  padding-block-end: 12px;
+  border-block-end: 2px solid var(--bb-deep);
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bb-paper .bb-paper-price {
+  margin-block-start: 6px;
+  color: var(--bb-deep);
+  font-size: 1.95em;
+  font-weight: 750;
+  font-stretch: 84%;
+  line-height: 1.1;
+}
+
+.bb-paper .bb-paper-from {
+  margin-block-start: 12px;
+  color: var(--bb-soft);
+}
+
+/* Buttons: round, and long words wrap instead of being cut */
+.astryx-button[data-size='lg'] {
+  block-size: auto;
+  min-block-size: 56px;
+  padding: 6px 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+/* The signs above Hindi letters are tall, and some phones have a Hindi font of their own */
+.astryx-button[data-size='lg'] * {
+  overflow: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .astryx-button[data-variant='primary']:not([aria-disabled='true']):hover {
+    background-color: var(--bb-green);
+  }
+
+  .bb-dark .astryx-button[data-variant='primary']:not([aria-disabled='true']):hover {
+    background-color: var(--bb-white);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
