@@ -1,5 +1,5 @@
 // The three addresses the page calls. The key stays here and never reaches the browser.
-// On this computer they run inside the Vite server (server/vite.ts), and online in netlify/functions/api.mts.
+// On this computer they run inside the Vite server (server/vite.ts), and online in api/ on Vercel or in netlify/functions/api.mts.
 //   GET  /api/note   says if the AI service is connected
 //   POST /api/note   takes a recorded clip or typed text, and gives back her words and the details in them
 //   POST /api/quote  takes the food and the buyer, and gives back the words of a quote, without any number
@@ -40,8 +40,9 @@ const typeOf = ({headers}: Request) => (headers.get('content-type') ?? '').split
 
 /** Another website must not be able to spend the team's credits through this page */
 function isOwnPage({headers, url}: Request) {
-  const origin = headers.get('origin');
-  return origin !== null && URL.parse(origin)?.host === new URL(url).host;
+  const from = URL.parse(headers.get('origin') ?? '')?.host;
+  // Vercel promises the public address only in the host header. A page can't change that header.
+  return from !== undefined && [headers.get('host'), new URL(url).host].includes(from);
 }
 
 type Work = (request: Request, options: Options) => Promise<object | Buffer<ArrayBuffer>>;

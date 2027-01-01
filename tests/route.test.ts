@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import type {AddressInfo} from 'node:net';
+import {readdirSync} from 'node:fs';
 import {test, type TestContext} from 'node:test';
 import netlifyFunction, {config} from '../netlify/functions/api.mts';
-import {noteRoute, quoteRoute, routesFor, speakRoute} from '../server/route.ts';
+import {noteRoute, quoteRoute, routesFor, speakRoute, type Route} from '../server/route.ts';
 import {forNode} from '../server/vite.ts';
 
 const KEY = 'test-key';
@@ -223,4 +224,18 @@ test('the Netlify function answers the same addresses, and no others', async () 
   const post = (origin: string) => ask('/api/note', {method: 'POST', body: 'note', headers: {origin, 'content-type': 'text/plain'}});
   assert.equal((await post('https://example.com')).status, 403);
   assert.equal((await post(site)).status, 503);
+});
+
+test('on Vercel each address has its own file, and takes requests only from its own public address', async () => {
+  const files = readdirSync(new URL('../api/', import.meta.url));
+  assert.deepEqual(files.map((file) => `/api/${file.replace('.ts', '')}`).sort(), Object.keys(routesFor(undefined)).sort());
+  for (const file of files) {
+    const {default: {fetch: route}} = (await import(`../api/${file}`)) as {default: {fetch: Route}};
+    assert.deepEqual(await (await route(new Request('https://site.example/'))).json(), {isConnected: false});
+    // The address inside Vercel can differ from the one that people see. The host header has the public one.
+    const post = (origin: string) =>
+      route(new Request('http://inside.example/', {method: 'POST', body: 'note', headers: {origin, host: 'site.example', 'content-type': 'text/plain'}}));
+    assert.equal((await post('https://site.example')).status, 503);
+    assert.equal((await post('https://other.example')).status, 403);
+  }
 });

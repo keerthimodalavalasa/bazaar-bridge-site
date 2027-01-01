@@ -4,6 +4,8 @@
 
 **Speak once. Get a safe quote.** A home producer says in Hindi what she makes. Bazaar Bridge finds her a bulk buyer, checks that the price covers her costs, and writes the quote.
 
+**[Open the live demo](https://bazaar-bridge-site.vercel.app)** in Chrome, with the sound on.
+
 Made by team Duthi for the GHCI 27 hackathon.
 
 | She says it, and the page reads it back | It says no to a bad price | AI writes the quote, with her numbers |
@@ -18,7 +20,9 @@ So she only has to speak and listen. Every line is read aloud in Hindi, the butt
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 22.18 or newer.
+**Online:** open the [live demo](https://bazaar-bridge-site.vercel.app) and tap "Try the demo". Speak or type a note from the table below. If the voice service isn't connected, the first screen says so, and "See the sample" shows the whole story.
+
+**On your own computer:** you need [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```
 git clone https://github.com/keerthimodalavalasa/bazaar-bridge-site.git
@@ -40,7 +44,7 @@ Speak or type one of these. When the page asks for costs, answer 140 and then 15
 | Mango pickle, 20 kg a week, ₹150 per kg | A warning: she would lose ₹5 on every kg. There is no quote, and ₹165 is offered as the safe price |
 | Mango pickle, 20 kg a week | It asks one question, the price. "180" is enough as an answer |
 
-A phone needs HTTPS for its microphone. On the computer that runs the site, `localhost` works without it. For a link with HTTPS, see [Put it online](#put-it-online).
+A phone needs HTTPS for its microphone. The live demo has it. On the computer that runs the site, `localhost` works without it.
 
 ## What works, and what is sample data
 
@@ -80,7 +84,7 @@ flowchart LR
 
 AI understands her, writes words and speaks. It never decides about money. A language model can get a sum wrong, and she would pay for it.
 
-The page uses React, TypeScript, Vite and the Astryx design system. The server part is three routes in `server/`, with no database. On a computer they run inside the Vite server, and online they run as one Netlify function.
+The page uses React, TypeScript, Vite and the Astryx design system. The server part is three routes in `server/`, with no database. On a computer they run inside the Vite server, and online as three Vercel functions.
 
 ## AI models
 
@@ -123,14 +127,14 @@ We used no outside dataset and trained no model.
 
 **Security**
 
-- The key is only on the server: in `.env`, which Git ignores, or in Netlify's settings. `npm run check:push` looks for keys in every commit.
-- The server routes refuse requests from other websites, content that is too big, and content of the wrong kind. Online, each visitor can make 60 requests a minute.
+- The key is only on the server: in `.env`, which Git ignores, or in Vercel's settings. `npm run check:push` looks for keys in every commit.
+- The server routes refuse requests from other websites, content that is too big, and content of the wrong kind. Online, a firewall rule has to limit how many requests each visitor can make, as [Put it online](#put-it-online) explains.
 - Instructions hidden in a note can't change a price, because code accepts only numbers that are in her words, and she confirms them.
 
 **Where her words go**
 
 - Her notes and answers go to Sarvam AI to be understood. So do the lines that are read aloud, with her product, price, costs and profit in them. The first screen says so before she speaks.
-- Our server doesn't store or log what she says or hears. Online, her words pass through Netlify's servers on the way to Sarvam AI.
+- Our server doesn't store or log what she says or hears. Online, her words pass through Vercel's servers on the way to Sarvam AI.
 - [Sarvam AI's privacy policy](https://www.sarvam.ai/privacy-policy) says that it may train its models on what it receives, unless the owner of the key opts out in the account settings.
 - When she says a button's name, the browser turns it into words. In Chrome that happens on the device if Hindi is downloaded. Otherwise it happens on the servers of the browser's maker.
 
@@ -146,7 +150,7 @@ Run on January 1, 2027, with Sarvam AI's live service.
 
 | Test | Result |
 | --- | --- |
-| Unit tests: notes, costs, prices, screens, server and voice (`npm test`) | 96 of 96 pass |
+| Unit tests: notes, costs, prices, screens, server and voice (`npm test`) | 98 of 98 pass |
 | Typed notes and answers about money, understood right (`npm run check:notes`) | 37 of 37 |
 | Quotes that follow our rules, for each sample buyer and food (`npm run check:quotes`) | 32 of 32 |
 | Spoken sentences in which every number is right (`npm run check:voice`) | 45 of 45 |
@@ -179,13 +183,16 @@ To use this for real, we would add these, in this order. None of them is built y
 
 ## Put it online
 
-`netlify.toml` and `netlify/functions/api.mts` are ready for [Netlify](https://www.netlify.com). We tested the function with Netlify's own bundler on a computer, not on Netlify itself yet.
+The site runs on [Vercel](https://vercel.com), with the functions in `api/` and the settings in `vercel.json`. They run in Mumbai, near the people who use them. We built and ran the functions with Vercel's own builder on a computer, not with the real AI service on Vercel itself yet.
 
-1. In Netlify, add a new project from this repository. Keep the build settings that it finds.
-2. In the project's environment variables, add `SARVAM_API_KEY` and mark it as a secret.
-3. Deploy again, so that the function gets the key.
+1. In Vercel, add a new project from this repository. Keep the build settings that it finds.
+2. In the project's environment variables, add `SARVAM_API_KEY` and mark it as sensitive.
+3. In the project's firewall, add a rate limit rule: path starts with `/api/`, 60 requests in 60 seconds for each IP address. A whole story needs about 40 requests over a few minutes.
+4. Deploy again, so that the functions get the key.
 
-Without the key, the link still shows the sample story. On the free plan the function runs in the USA, so answers take longer than on a computer in India.
+Without the key, the link still shows the sample story.
+
+The same routes also work as one [Netlify](https://www.netlify.com) function. `netlify.toml` and `netlify/functions/api.mts` are ready for that, with the rate limit in the code.
 
 ## For developers
 
@@ -200,7 +207,8 @@ Without the key, the link still shows the sample story. On the free plan the fun
 | `src/landing/` | The moving parts of the landing page |
 | `src/services/` | Recording, and the calls from the page to our server |
 | `server/` | The three routes, and the calls to Sarvam AI |
-| `netlify/` | The same routes as a Netlify function |
+| `api/` | The same routes as Vercel functions |
+| `netlify/` | The same routes as one Netlify function |
 | `tests/`, `scripts/` | The unit tests, and the live checks |
 
 ## Made with
