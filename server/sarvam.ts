@@ -1,58 +1,92 @@
-// The calls to Sarvam AI: speech to text, and the language model. The key stays on the server.
-// Nothing here stores or prints what she said.
+// The calls to Sarvam AI: speech to text, the language model, and text to speech. The key stays on the server.
+// Nothing here stores or prints what she said or hears.
 import {checkAmount, isMoney, shortHeard, type AmountReading, type Asked, type MoneyQuestion} from '../src/logic/amount.ts';
 import {checkReading, KINDS, type Heard, type Reading} from '../src/logic/note.ts';
 
 const API = 'https://api.sarvam.ai';
 const SPEECH_MODEL = 'saaras:v4';
 export const CHAT_MODEL = 'sarvam-105b';
+const VOICE_MODEL = 'bulbul:v4-flash';
+const VOICE = 'aparna_hi_customer';
 // Most answers take about a second. One that hangs is asked again, so she doesn't wait long.
 const LIMIT_MS = 7000;
+// A spoken line takes one or two seconds, and the first one a little longer. Two tries fit in the 8 seconds that the page waits.
+const VOICE_LIMIT_MS = 4000;
 
 /** The service didn't answer as it should. The message never has her words or the key in it. */
 export class ServiceError extends Error {}
 
-export type Options = {key: string; asked?: Asked; model?: string; fetch?: typeof fetch};
+export type Options = {key: string; asked?: Asked; model?: string; limitMs?: number; fetch?: typeof fetch};
 
-async function post(path: string, body: FormData | object, {key, fetch: send = fetch}: Options): Promise<unknown> {
+async function post(path: string, body: FormData | object, {key, limitMs = LIMIT_MS, fetch: send = fetch}: Options): Promise<Buffer> {
   const isForm = body instanceof FormData;
-  const request = () =>
-    send(API + path, {
+  const request = async () => {
+    const answer = await send(API + path, {
       method: 'POST',
       headers: {'api-subscription-key': key, ...(!isForm && {'content-type': 'application/json'})},
       body: isForm ? body : JSON.stringify(body),
-      signal: AbortSignal.timeout(LIMIT_MS),
+      signal: AbortSignal.timeout(limitMs),
     });
+    // An answer can also stop halfway, so all of it has to come within the limit
+    return {ok: answer.ok, status: answer.status, content: Buffer.from(await answer.arrayBuffer())};
+  };
   try {
-    // No answer in time, or busy for a moment: one more try
-    let answer = await request().catch((problem: unknown) => {
-      if (problem instanceof Error && problem.name === 'TimeoutError') return undefined;
-      throw problem;
-    });
+    // No whole answer in time, a lost connection, or busy for a moment: one more try
+    let answer = await request().catch(() => undefined);
     if (!answer || [429, 500, 502, 503].includes(answer.status)) {
       if (answer) await new Promise((resolve) => setTimeout(resolve, 600));
       answer = await request();
     }
-    if (answer.ok) return await answer.json();
-    const {error} = (await answer.json().catch(() => ({}))) as {error?: {code?: string}};
-    throw new ServiceError(`${path}: ${answer.status} ${error?.code ?? ''}`.trim());
+    if (answer.ok) return answer.content;
+    const code = /"code"\s*:\s*"(\w+)"/.exec(answer.content.toString('utf8'))?.[1];
+    throw new ServiceError(`${path}: ${answer.status} ${code ?? ''}`.trim());
   } catch (problem) {
     if (problem instanceof ServiceError) throw problem;
     throw new ServiceError(`${path}: ${problem instanceof Error ? problem.name : 'failed'}`);
   }
 }
 
+async function postForJson(path: string, body: FormData | object, options: Options): Promise<unknown> {
+  const content = await post(path, body, options);
+  try {
+    return JSON.parse(content.toString('utf8'));
+  } catch {
+    throw new ServiceError(`${path}: the answer is not JSON`);
+  }
+}
+
 /** Her words. "transcribe" writes spoken numbers as digits: डेढ़ सौ becomes 150. */
-async function hear(clip: Blob, options: Options): Promise<string> {
+export async function hear(clip: Blob, options: Options): Promise<string> {
   const form = new FormData();
   form.set('file', clip, `note.${clip.type.split('/')[1] ?? 'webm'}`);
   form.set('model', SPEECH_MODEL);
   form.set('mode', 'transcribe');
   // One short word is too little to tell the language from
   form.set('language_code', options.asked ? 'hi-IN' : 'unknown');
-  const {transcript} = (await post('/speech-to-text', form, options)) as {transcript?: unknown};
+  const {transcript} = (await postForJson('/speech-to-text', form, options)) as {transcript?: unknown};
   if (typeof transcript !== 'string') throw new ServiceError('/speech-to-text: no transcript');
   return transcript.trim();
+}
+
+/** A Hindi line, read aloud, as MP3. This address gives the whole sound several times sooner than the one for files. */
+export async function say(text: string, options: Options): Promise<Buffer> {
+  const sound = await post(
+    '/text-to-speech/stream',
+    {
+      text,
+      language_code: 'hi-IN',
+      model: VOICE_MODEL,
+      speaker: VOICE,
+      pace: 0.9,
+      enable_preprocessing: true, // it reads ₹2,800 as an amount
+      output_audio_codec: 'mp3',
+      output_audio_bitrate: '64k',
+      speech_sample_rate: 24000,
+    },
+    {...options, limitMs: VOICE_LIMIT_MS},
+  );
+  if (sound.length === 0) throw new ServiceError('/text-to-speech/stream: no sound');
+  return sound;
 }
 
 const orNull = (type: string) => ({anyOf: [{type}, {type: 'null'}]});
@@ -145,7 +179,7 @@ const readAmount = (said: string, asked: MoneyQuestion, options: Options) =>
 
 /** One answer from the language model, in the fields that are asked for */
 export async function askModel<T extends object>(messages: Message[], fields: Record<keyof T, object>, options: Options): Promise<T> {
-  const answer = (await post(
+  const answer = (await postForJson(
     '/v2/chat/completions',
     {
       model: options.model ?? CHAT_MODEL,

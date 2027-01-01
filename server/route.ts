@@ -1,7 +1,8 @@
-// The two addresses the page calls. They run inside the Vite server, so the key never reaches the browser.
+// The three addresses the page calls. They run inside the Vite server, so the key never reaches the browser.
 //   GET  /api/note   says if the AI service is connected
 //   POST /api/note   takes a recorded clip or typed text, and gives back her words and the details in them
 //   POST /api/quote  takes the food and the buyer, and gives back the words of a quote, without any number
+//   POST /api/speak  takes a Hindi line, and gives back the sound of it
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import type {Plugin} from 'vite';
 import {buyers} from '../src/data/story.ts';
@@ -9,7 +10,7 @@ import {words} from '../src/data/words.ts';
 import {ASKED} from '../src/logic/amount.ts';
 import {isFoodName, KINDS, type Product} from '../src/logic/note.ts';
 import {writeQuote, type QuoteRequest} from './quote.ts';
-import {ServiceError, understand, type Options} from './sarvam.ts';
+import {say, ServiceError, understand, type Options} from './sarvam.ts';
 
 const MAX_CLIP_BYTES = 3_000_000; // 30 seconds of speech is well below this
 const MAX_TEXT_BYTES = 2000;
@@ -42,13 +43,14 @@ function isOwnPage({headers: {origin, host}}: IncomingMessage) {
   return origin !== undefined && URL.parse(origin)?.host === host;
 }
 
-type Work = (request: IncomingMessage, options: Options) => Promise<object>;
+type Work = (request: IncomingMessage, options: Options) => Promise<object | Buffer>;
 
 function routeFor(name: string, work: Work) {
   return (key: string | undefined, send?: typeof fetch) => async (request: IncomingMessage, response: ServerResponse) => {
-    const reply = (status: number, body: object) => {
-      response.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'});
-      response.end(JSON.stringify(body));
+    const reply = (status: number, body: object | Buffer) => {
+      const isSound = Buffer.isBuffer(body);
+      response.writeHead(status, {'content-type': isSound ? 'audio/mpeg' : 'application/json', 'cache-control': 'no-store'});
+      response.end(isSound ? body : JSON.stringify(body));
     };
     if (request.method === 'GET') return reply(200, {isConnected: Boolean(key)});
     if (request.method !== 'POST') return reply(405, {error: 'method'});
@@ -93,8 +95,15 @@ export const quoteRoute = routeFor('Quote', async (request, options) => {
   return {text: (await writeQuote(wanted, options)) ?? null};
 });
 
+export const speakRoute = routeFor('Voice', async (request, options) => {
+  if (typeOf(request) !== 'text/plain') throw new Refused(415, 'type');
+  const line = (await readBody(request, MAX_TEXT_BYTES)).toString('utf8').trim();
+  if (!/\p{Script=Devanagari}/u.test(line)) throw new Refused(400, 'request');
+  return say(line, options);
+});
+
 export function aiServer(key: string | undefined): Plugin {
-  const routes = [['/api/note', noteRoute(key)], ['/api/quote', quoteRoute(key)]] as const;
+  const routes = [['/api/note', noteRoute(key)], ['/api/quote', quoteRoute(key)], ['/api/speak', speakRoute(key)]] as const;
   const add = (middlewares: {use: (path: string, handle: (request: IncomingMessage, response: ServerResponse) => void) => unknown}) => {
     for (const [path, route] of routes) middlewares.use(path, (request, response) => void route(request, response));
   };

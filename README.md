@@ -12,6 +12,8 @@ A home producer speaks one voice note, and Bazaar Bridge finds her a bulk buyer 
 
 **AI writes the quote, and code guards it.** The buyer gets a short English message that suits them, and she reads and hears the same message in Hindi before it goes out. The model never gets her price or her kilos.
 
+**It speaks to her in Hindi.** A Sarvam AI voice reads every answer aloud, with her numbers in it. If it can't be reached, the browser's own voice reads the line, and the words are always on the screen too.
+
 **It answers a buyer who asks for less.** She says or types what the buyer offers, and the page works out what to answer.
 
 **The people around her are sample data.** The buyers and the other producers are made up, and no quote is sent to anyone. Only the sample note comes with sample costs, and the page says so.
@@ -37,6 +39,13 @@ If the service can't be reached, the page says so and offers the sample, labelle
 
 The check works with lists of words, so it can miss an unusual claim. It can't check that the Hindi and the English mean the same, only that both name the food and have both blanks.
 
+## How the page speaks
+
+1. The page sends the Hindi line, sentence by sentence, to our server route, `/api/speak`. Other websites can't use it.
+2. Sarvam AI's `bulbul:v4-flash` reads it aloud, a little slower than normal.
+3. The page keeps the sound until it is closed, so "Play again" starts at once.
+4. Without a key or internet, or if the sound takes too long, the browser's own Hindi voice reads the line. A sound is played only when all of it has arrived, so a bad connection can't cut a price in half. If she goes on or turns the microphone on first, a late sentence isn't played.
+
 ## How the money is worked out
 
 No AI model calculates or changes a price. These rules are in `src/logic/price.ts` and `src/logic/deal.ts`, and the tests cover them.
@@ -49,7 +58,8 @@ No AI model calculates or changes a price. These rules are in `src/logic/price.t
 ## Where her voice goes
 
 - The first note, and each answer to a question, goes to Sarvam AI. The page says so before she speaks. Our server doesn't store or log it.
-- For the quote, only the name of the food and the kind of buyer go to Sarvam AI.
+- The lines that the page reads aloud go to Sarvam AI too. They have her product, price, costs and profit in them, but not her name. Our server doesn't store or log them.
+- To write the quote, the model gets only the name of the food and the kind of buyer.
 - After the first note she can say which button she wants. If Hindi is downloaded in Chrome, that happens on the device. Otherwise the browser does it on its maker's servers while the microphone is on.
 
 ## Run it
@@ -69,11 +79,12 @@ Without a key you can see the sample story. For real voice notes, copy `env.exam
 
 - `npm test` checks the note logic, her costs, the prices, the order of the screens and the server route. It needs no key.
 - `npm run check:quotes` asks Sarvam AI for a quote for every sample buyer and food, 32 in all, prints them, and counts how many pass the check.
+- `npm run check:voice` has Sarvam AI read 45 sentences with numbers aloud, turns the sound back into words, and checks that every number is still right. With a folder name it also saves the sounds: `npm run check:voice -- notes/voice`.
 - `npm run check:notes` sends 20 typed test notes and 17 answers about money to Sarvam AI and counts the right answers. It needs a key. Real recordings can be added, as `scripts/check-notes.ts` explains.
 
 ## Made with
 
-Speech to text and the language model are services of Sarvam AI, used through their API.
+Speech to text, the language model and the Hindi voice are services of Sarvam AI, used through their API.
 
 | What | Licence |
 | --- | --- |

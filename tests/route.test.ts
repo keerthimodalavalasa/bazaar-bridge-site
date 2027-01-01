@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {test, type TestContext} from 'node:test';
-import {noteRoute, quoteRoute} from '../server/route.ts';
+import {noteRoute, quoteRoute, speakRoute} from '../server/route.ts';
 
 const KEY = 'test-key';
 type Call = {url: string; headers: Headers; body: unknown};
@@ -119,6 +119,19 @@ test('an answer that hangs is asked for once more, and then it is an error', asy
   assert.match(String(logged.mock.calls[0].arguments[0]), /TimeoutError/);
 });
 
+test('a sound that stops halfway is asked for once more, so she never hears half a price', async (t) => {
+  const half = () => new ReadableStream({
+    pull(body) {
+      body.enqueue(new TextEncoder().encode('half a sou'));
+      body.error(new DOMException('too slow', 'TimeoutError'));
+    },
+  });
+  const answers = [() => new Response(half()), () => new Response('the whole sound')];
+  const {calls, post} = await start(t, KEY, () => answers.shift()!(), speakRoute);
+  assert.equal(await (await post('एक किलो ₹180 का', 'text/plain')).text(), 'the whole sound');
+  assert.equal(calls.length, 2);
+});
+
 test('an answer that is not JSON is an error', async (t) => {
   t.mock.method(console, 'error', () => {});
   const {post} = await start(t, KEY, () => json({choices: [{message: {content: 'Sure!'}}]}));
@@ -161,4 +174,37 @@ test('the quote address takes only a name of a food and a buyer that the page kn
   assert.equal(await status(null), 400);
   assert.equal(await status({product, buyer: 'canteen'}, 'text/plain'), 415);
   assert.equal(calls.length, 0);
+});
+
+test('a line comes back as sound, and the key stays on the server', async (t) => {
+  const {calls, post} = await start(t, KEY, () => new Response('mp3 sound'), speakRoute);
+  const result = await post('एक किलो ₹180 का। क्या यह सही है?', 'text/plain');
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(await result.text(), 'mp3 sound');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.sarvam.ai/text-to-speech/stream');
+  const sent = JSON.parse(String(calls[0].body)) as {text: string; language_code: string};
+  assert.deepEqual([sent.text, sent.language_code], ['एक किलो ₹180 का। क्या यह सही है?', 'hi-IN']);
+});
+
+test('the speaking address takes only a short Hindi line from our own page', async (t) => {
+  const {calls, post} = await start(t, KEY, () => new Response('mp3 sound'), speakRoute);
+  assert.equal((await post('नमस्ते', 'text/plain', '', 'https://example.com')).status, 403);
+  assert.equal((await post('नमस्ते', 'audio/webm')).status, 415);
+  assert.equal((await post('Read my book', 'text/plain')).status, 400);
+  assert.equal((await post('', 'text/plain')).status, 400);
+  assert.equal((await post('क'.repeat(700), 'text/plain')).status, 413);
+  assert.equal(calls.length, 0);
+});
+
+test('a voice that fails or is silent is an error, so the page can use its own, and the log has no words', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const answers = [() => json({error: {code: 'insufficient_quota_error'}}, 402), () => new Response('')];
+  const {post} = await start(t, KEY, () => answers.shift()!(), speakRoute);
+  assert.equal((await post('आपका खर्च ₹155 है', 'text/plain')).status, 502);
+  assert.equal((await post('आपका खर्च ₹155 है', 'text/plain')).status, 502);
+  const lines = logged.mock.calls.map(({arguments: [line]}) => String(line)).join();
+  assert.match(lines, /402 insufficient_quota_error.*no sound/);
+  assert.equal(/155|खर्च/.test(lines) || lines.includes(KEY), false);
 });

@@ -1,6 +1,6 @@
 # Bazaar Bridge website
 
-A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds up to three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note, her costs and a buyer's offer are real, and go to Sarvam AI through our server. Sarvam AI also writes the words of the quote. Every screen works out its numbers from them. The buyers and the other producers are sample data, and only the sample note has sample costs.
+A voice-first web page for the GHCI 27 hackathon. Meena, an invented home producer, says what she makes. The page reads it back, finds up to three buyers, checks her cost, writes a quote, joins a group order and answers a discount request. Her first note, her costs and a buyer's offer are real, and go to Sarvam AI through our server. Sarvam AI also writes the words of the quote, and its voice reads every line aloud. Every screen works out its numbers from them. The buyers and the other producers are sample data, and only the sample note has sample costs.
 
 Meena may not be able to read, and she uses a basic phone. If a choice helps a visitor but makes it harder for her, choose her.
 
@@ -27,5 +27,6 @@ The full plan is in `BAZAAR-BRIDGE-GUIDE.md`, which stays on the builder's compu
 - `npm run check` runs lint, tests, types, build and the size limits. It must pass before a step is done
 - `npm run check:notes` sends test notes to Sarvam AI and counts the right answers. It uses the key in `.env` and costs a little
 - `npm run check:quotes` asks Sarvam AI for 32 quotes, prints them and counts the usable ones. It costs a little too
+- `npm run check:voice` has Sarvam AI read 45 sentences with numbers aloud and checks that each number is heard right. It costs a few rupees
 - `npm run theme` rebuilds the theme after a change in `src/theme/bazaar.ts`. Don't edit the other files in `src/theme`
 - `npm run check:push` looks for keys and files that must not go to GitHub

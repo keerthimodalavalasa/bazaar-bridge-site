@@ -152,6 +152,10 @@ export const words = {
           text: 'The same model writes the words, in English for the buyer and in Hindi for her. It never gets her price or her kilos: it leaves blanks, and plain code fills them. A text with a number of its own, or with a claim such as "fresh" or "certified", is not used. Then the quote has our fixed words.',
         },
         {
+          title: 'AI that speaks to her',
+          text: 'A Sarvam AI voice reads every answer aloud in Hindi, with her numbers in it, so she does not have to read. If it can\'t be reached, the browser\'s own voice reads the answer.',
+        },
+        {
           title: 'Voice choices',
           text: 'You can speak instead of tapping the buttons. The browser turns those words into text, usually on the servers of its maker, and plain code finds the button you mean.',
         },
@@ -172,8 +176,8 @@ export const words = {
   start: {
     show: {hi: 'बताइए, आप क्या बनाती हैं।', en: 'Tell me what you make.'},
     say: {
-      hi: 'पीला बटन दबाइए और बताइए कि आप क्या बनाती हैं, कितना बनाती हैं और दाम क्या है। आपकी आवाज़ समझने के लिए सर्वम ए आई को भेजी जाएगी।',
-      en: 'Tap the yellow button and tell me what you make, how much and your price. Your voice will be sent to Sarvam AI to be understood.',
+      hi: 'पीला बटन दबाइए और बताइए कि आप क्या बनाती हैं, कितना बनाती हैं और दाम क्या है। आपकी आवाज़ और मेरे जवाब सर्वम ए आई को जाते हैं।',
+      en: 'Tap the yellow button and tell me what you make, how much and your price. Your voice and my answers go to Sarvam AI.',
     },
   },
 
@@ -186,7 +190,7 @@ export const words = {
 
   listening: {
     cancel: {hi: 'रद्द करें', en: 'Cancel'},
-    sent: {hi: 'आपकी आवाज़ समझने के लिए Sarvam AI को जाती है', en: 'Your voice goes to Sarvam AI to be understood'},
+    sent: {hi: 'आपकी आवाज़ और मेरे जवाब Sarvam AI को जाते हैं', en: 'Your voice and my answers go to Sarvam AI'},
     notConnected: {hi: 'आवाज़ समझने वाली सेवा जुड़ी नहीं है। सिर्फ़ नमूना चलेगा।', en: 'The voice service is not connected. Only the sample works.'},
     onDevice: {hi: 'डेमो: आपकी आवाज़ इसी फ़ोन में रहती है', en: 'Demo: your voice stays on this phone'},
     online: {hi: 'डेमो: ब्राउज़र आपकी बात इंटरनेट से समझता है', en: 'Demo: your browser understands your words online'},
