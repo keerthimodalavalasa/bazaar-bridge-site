@@ -6,7 +6,7 @@ import jarLow from '../pictures/jar-low.webp';
 import {layBridge, MIC_SIZE, pace, type Bridge} from './bridge';
 import {clamp, move, useCalm, useScroll} from './motion';
 
-const {how, voiceNote, earns, sum, quote: deal} = words.landing;
+const {how, voiceNote, check: {status, sum, answer}, quote: deal} = words.landing;
 const quote = words.quote.forBuyer(deal);
 /** How far to scroll for each pixel sideways */
 const SCROLL = 1.15;
@@ -82,8 +82,8 @@ export function HowItWorks() {
           </div>
           <div className="bb-stop bb-stop-check" style={stop(1)}>
             <Heading level={3}>{how.check}</Heading>
-            <p className="bb-sum-line">{sum}</p>
-            <p className="bb-means"><span lang="hi">{earns.hi}</span><br />{earns.en}</p>
+            <p className="bb-sum-line" data-status={status}>{sum}</p>
+            <p className="bb-means"><span lang="hi">{answer.hi}</span><br />{answer.en}</p>
           </div>
           <div className="bb-stop bb-stop-quote" style={stop(2)}>
             <Heading level={3}>{how.quote}</Heading>

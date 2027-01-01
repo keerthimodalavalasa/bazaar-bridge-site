@@ -266,6 +266,11 @@
   text-align: start;
 }
 
+/* A long name takes two lines, so the price stays beside it */
+.bb-buyer > :first-child {
+  flex: 1 1 7.5rem;
+}
+
 .bb-wide {
   flex-basis: 100%;
 }

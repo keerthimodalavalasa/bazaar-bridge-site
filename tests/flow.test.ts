@@ -57,20 +57,32 @@ function goOn(flow: Flow, steps: number): Flow {
   }
   return flow;
 }
+/** The sample note, but at a price that is safe for her */
+const safeNote: Details = {...sampleDetails, pricePerKg: 180};
 const tell = (details: Partial<Details>, isSample?: boolean) =>
-  play({type: 'listen'}, {type: 'heard', note: {said: 'note', details: {...sampleDetails, ...details}, isSample}});
+  play({type: 'listen'}, {type: 'heard', note: {said: 'note', details: {...safeNote, ...details}, isSample}});
 const steps = (flow: Flow) => flow.moments.map(({step}) => step).join(' ');
 /** Her note, the best buyer and her own costs, up to the cost check */
 const withCosts = (details: Partial<Details>, make = 140, deliver = 15) =>
   then(goOn(tell(details), 3), ...answer(make), ...answer(deliver), {type: 'confirm'});
 
 test('the sample story goes through every screen, once, with the sample costs', () => {
-  const asked = goOn(tell({}, true), 20);
-  assert.equal(steps(asked), 'start readback card buyers costs cost done group ask');
+  const asked = goOn(tell(sampleDetails, true), 20);
+  assert.equal(steps(asked), 'start readback card buyers costs cost cost done group ask');
   assert.deepEqual(last(asked).costs, {makePerKg: 140, deliverPerKg: 15, isSample: true});
-  const flow = goOn(then(asked, {type: 'answer', perKg: 150}), 20);
-  assert.equal(steps(flow), 'start readback card buyers costs cost done group ask counter done');
+  const flow = goOn(then(asked, {type: 'answer', perKg: 140}), 20);
+  assert.equal(steps(flow), 'start readback card buyers costs cost cost done group ask counter done');
   assert.equal(mainEvent(flow), undefined);
+});
+
+test('the sample story warns her of a loss first, and only the safe price gets a quote, also on the landing page', () => {
+  const loss = goOn(tell(sampleDetails, true), 4);
+  assert.deepEqual([last(loss).step, dealAt(last(loss))?.check.status, mainEvent(loss)], ['cost', 'loss', {type: 'usePrice'}]);
+  const safe = goOn(loss, 1);
+  assert.deepEqual([last(safe).step, dealAt(last(safe))?.check.status, mainEvent(safe)], ['cost', 'safe', {type: 'makeQuote'}]);
+  const {check, quote} = words.landing;
+  assert.deepEqual([check.status, check.sum], ['loss', '₹150 − ₹155 = −₹5']);
+  assert.deepEqual([quote.check.status, quote.details.pricePerKg], ['safe', last(safe).note?.details.pricePerKg]);
 });
 
 test('after her own note she is asked for both costs, and confirms them before she sees a profit', () => {

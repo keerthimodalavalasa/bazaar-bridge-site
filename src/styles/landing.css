@@ -439,20 +439,25 @@
   color: var(--bb-ink);
 }
 
+.bb-bubble[data-status='loss'] .bb-said,
+.bb-landing .bb-sum-line[data-status='loss'] {
+  color: var(--bb-loss);
+}
+
 .bb-bubble-note {
   right: calc(50% + var(--jar) * 0.31);
   border-end-end-radius: 6px;
   transform: translateX(110px);
 }
 
-.bb-bubble-earns {
+.bb-bubble-answer {
   left: calc(50% + var(--jar) * 0.31);
   border-end-start-radius: 6px;
   transform: translateX(-110px);
 }
 
 .bb-hero:not([data-note='quiet']) .bb-bubble-note,
-.bb-hero[data-note='done'] .bb-bubble-earns {
+.bb-hero[data-note='done'] .bb-bubble-answer {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -1367,7 +1372,7 @@
 
   .bb-bubble,
   .bb-bubble-note,
-  .bb-bubble-earns {
+  .bb-bubble-answer {
     transform: none !important;
   }
 
