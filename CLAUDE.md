@@ -9,7 +9,7 @@ The full plan is in `BAZAAR-BRIDGE-GUIDE.md`, which stays on the builder's compu
 ## Rules
 
 1. Build one change at a time and keep the demo working. Ask before you add a package.
-2. Yellow (`--bb-mic`) is only for the microphone. Red is only for a loss or an error.
+2. Yellow (`--bb-mic`) is only for the microphone, also in the logo: two towers, a deck, and her microphone between them. `public/favicon.svg` is the logo, and the other icons are made from it. Red is only for a loss or an error.
 3. Use Astryx parts and theme tokens. Run `npx astryx component <Name>` before you use a part, and don't guess its props. Text goes in `label` on buttons, and booleans start with `is` or `has`. Our own parts are the microphone, the sound bars, and the phone frame, menu and panel on the landing page.
 4. Her numbers come from her note and her answers, checked in `src/logic/`. No screen shows a profit before she confirms her costs. Sample numbers come from `src/data/story.ts`. Sums belong in `src/logic/`, never in a component or an AI model. The model that writes the quote never gets a number: it writes blanks, and `src/logic/quote.ts` refuses any text with a number or a claim. `server/` and `tests/` import `src` files with their `.ts` ending.
 5. Every number she agrees to is shown, spoken and confirmed before the flow moves on. If a detail is unclear, ask one question. Never guess.

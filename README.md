@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" width="72" alt="">
+
 # Bazaar Bridge
 
 **Speak once. Get a safe quote.** A home producer says in Hindi what she makes. Bazaar Bridge finds her a bulk buyer, checks that the price covers her costs, and writes the quote.

@@ -18,7 +18,10 @@ export function LandingMenu() {
     <header className="bb-bar" onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}>
       <div className="bb-bar-panel">
         <div className="bb-bar-row">
-          <Text weight="bold">{name}</Text>
+          <span className="bb-logo">
+            <img src="/favicon.svg" alt="" width="32" height="32" />
+            <Text weight="bold">{name}</Text>
+          </span>
           <Button
             label={menu}
             variant="ghost"

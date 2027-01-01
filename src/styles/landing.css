@@ -21,6 +21,12 @@
   min-block-size: 56px;
 }
 
+.bb-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .bb-bar nav:not([hidden]) {
   display: flex;
   flex-direction: column;

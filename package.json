@@ -2,6 +2,7 @@
   "name": "bazaar-bridge-site",
   "private": true,
   "version": "0.1.0",
+  "description": "A voice-first demo for GHCI 27: a home producer speaks in Hindi and gets a quote that covers her costs",
   "type": "module",
   "scripts": {
     "dev": "vite",
