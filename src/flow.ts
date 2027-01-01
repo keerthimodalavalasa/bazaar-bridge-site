@@ -1,5 +1,6 @@
 // The order of the screens. Screens only read from here.
-import {story, type Buyer} from './data/story';
+import {story, type Buyer} from './data/story.ts';
+import {isComplete, type Heard} from './logic/note.ts';
 
 export type Step =
   | 'start'
@@ -17,12 +18,20 @@ export type Step =
 export type FlowEvent =
   | {type: 'listen'} // she taps the microphone
   | {type: 'back'} // Cancel while listening, or close the quote
-  | {type: 'heard' | 'unclear' | 'confirm' | 'showBuyers' | 'makeQuote' | 'send'}
+  | {type: 'heard'; note: Heard} // what her note says
+  | {type: 'confirm' | 'showBuyers' | 'makeQuote' | 'send'}
   | {type: 'biggerOrder' | 'join' | 'notNow' | 'offer' | 'noThanks'}
   | {type: 'choose'; buyer: Buyer['id']};
 
 /** One entry in the chat. The last one is the screen she is on. */
-export type Moment = {step: Step; buyer?: Buyer['id']; /** She accepted the counter-offer */ isAccepted?: boolean};
+export type Moment = {
+  step: Step;
+  buyer?: Buyer['id'];
+  /** Her words, and the details she gave so far */
+  note?: Heard;
+  /** She accepted the counter-offer */
+  isAccepted?: boolean;
+};
 export type Flow = {
   moments: Moment[];
   hasTapped: boolean;
@@ -36,8 +45,8 @@ export const firstFlow: Flow = {moments: [{step: 'start'}], hasTapped: false, we
 export const isMessage = ({step}: Moment) => step !== 'listening' && step !== 'quote';
 
 const next: Record<Step, Partial<Record<FlowEvent['type'], Step>>> = {
-  start: {unclear: 'unclear'},
-  listening: {heard: 'readback', unclear: 'unclear'},
+  start: {},
+  listening: {},
   readback: {confirm: 'card'},
   unclear: {},
   card: {showBuyers: 'buyers'},
@@ -55,10 +64,20 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
 
   if (event.type === 'listen') {
     if (now.step === 'listening') return flow;
-    return {moments: [...moments.filter(isMessage), {step: 'listening', buyer: now.buyer}], hasTapped: true, wentBack: false};
+    // After a question she answers only that, so the page keeps what she already said
+    const note = now.step === 'unclear' ? now.note : undefined;
+    const listening: Moment = {step: 'listening', buyer: now.buyer, note};
+    return {moments: [...moments.filter(isMessage), listening], hasTapped: true, wentBack: false};
   }
   if (event.type === 'back') {
     return isMessage(now) ? flow : {...flow, moments: moments.slice(0, -1), wentBack: true};
+  }
+
+  if (event.type === 'heard') {
+    if (now.step !== 'listening') return flow;
+    const note: Heard = {...event.note, details: {...now.note?.details, ...event.note.details}};
+    const step = isComplete(note.details) ? 'readback' : 'unclear';
+    return {...flow, moments: [...moments.filter(isMessage), {step, note}], wentBack: false};
   }
 
   const step = next[now.step][event.type];
@@ -67,7 +86,7 @@ export function flowReducer(flow: Flow, event: FlowEvent): Flow {
   const kept = moments
     .filter(isMessage)
     .map((moment) => (moment === now && event.type === 'offer' ? {...moment, isAccepted: true} : moment));
-  return {...flow, moments: [...kept, {step, buyer}], wentBack: false};
+  return {...flow, moments: [...kept, {step, buyer, note: now.note}], wentBack: false};
 }
 
 /** What the main button of this step does. Speaking does the same. Nothing means: a new voice note. */

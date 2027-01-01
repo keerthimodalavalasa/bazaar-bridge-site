@@ -1,0 +1,119 @@
+// What her note says, checked by plain code. The AI only points at words and numbers in the note.
+// A number that she didn't say never gets through, and then the page asks one question.
+
+export type Product = {hi: string; en: string};
+export type Details = {product: Product; kgPerWeek: number; pricePerKg: number};
+export type Question = 'product' | 'quantity' | 'price';
+
+/** One note: her words, and the details that are safe to use */
+export type Heard = {said: string; details: Partial<Details>; isSample?: boolean};
+
+export const QUESTIONS: readonly Question[] = ['product', 'quantity', 'price'];
+
+/** The first detail that is still missing. Nothing means: all three are there. */
+export function nextQuestion({product, kgPerWeek, pricePerKg}: Partial<Details>): Question | undefined {
+  if (!product) return 'product';
+  if (kgPerWeek === undefined) return 'quantity';
+  if (pricePerKg === undefined) return 'price';
+}
+
+export const isComplete = (details: Partial<Details>): details is Details => nextQuestion(details) === undefined;
+
+/** What the AI gives back for a note */
+export type Reading = {
+  product_words: string | null;
+  product_hi: string | null;
+  product_en: string | null;
+  quantity: number | null;
+  quantity_unit: 'kg' | 'g' | 'other' | 'not_said';
+  quantity_period: 'week' | 'day' | 'month' | 'not_said';
+  price_rupees: number | null;
+  price_for: '1kg' | '500g' | '250g' | '100g' | 'packet_or_lot' | 'not_said';
+};
+
+const MAX_KG = 10_000;
+const MAX_RUPEES = 100_000;
+
+/** Lower case, 0 to 9 for Hindi digits, 1200 for 1,200, and only words and numbers */
+const tidy = (text: string) =>
+  text
+    .normalize('NFD')
+    .toLowerCase()
+    .replaceAll('\u093c', '') // the dot under a letter
+    .replaceAll('\u0901', '\u0902') // हाँ and हां
+    .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966))
+    .replace(/(?<=\d),(?=\d)/g, '')
+    .replace(/(?<!\d)\.|\.(?!\d)/g, ' ') // a full stop, but not the one in 3.5
+    .replace(/(\d)(?=[^\d.\s])|([^\d.\s])(?=\d)/gu, '$& ') // 20kg and ₹180
+    .replace(/[^\p{L}\p{M}\p{N}.]+/gu, ' ')
+    .trim();
+
+const wordsIn = (text: string) => tidy(text).split(' ').filter(Boolean);
+const isNumber = (word: string) => /^\d+(\.\d+)?$/.test(word);
+const numbersIn = (text: string) => wordsIn(text).filter(isNumber).map(Number);
+
+const isIn = (value: number, max: number) => Number.isFinite(value) && value > 0 && value <= max;
+
+const KILO = 'किलो, किलोग्राम, kilo, kilos, kg, kgs, kilogram';
+const SMALL = 'है, हैं, जी, हाँ, बस, ok, yes, ji, hai, only, its, it, is';
+const ANSWER_WORDS: Record<Exclude<Question, 'product'>, Set<string>> = {
+  quantity: new Set(wordsIn(`${KILO}, ${SMALL}, हफ़्ते, हफ्ता, में, हर, week, weekly, a, per, every, hafte, mein, me, har`)),
+  price: new Set(wordsIn(`${KILO}, ${SMALL}, रुपये, रुपए, रुपया, रूपये, का, प्रति, rupees, rupee, rs, rupaye, per, a, ka, ₹`)),
+};
+
+/** "180" or "180 रुपये" after a question. The AI isn't needed for that. */
+export function shortAnswer(said: string, asked?: Question): Partial<Details> | undefined {
+  if (!asked || asked === 'product') return;
+  const words = wordsIn(said);
+  const numbers = words.filter(isNumber).map(Number);
+  if (numbers.length !== 1 || !words.every((word) => isNumber(word) || ANSWER_WORDS[asked].has(word))) return;
+  const [value] = numbers;
+  if (asked === 'quantity') return isIn(value, MAX_KG) ? {kgPerWeek: value} : undefined;
+  return isIn(value, MAX_RUPEES) ? {pricePerKg: value} : undefined;
+}
+
+// A price for less than a kilo needs the word for that weight in the note
+const WEIGHTS = {
+  '1kg': {perKg: 1, words: undefined},
+  not_said: {perKg: 1, words: undefined},
+  '500g': {perKg: 2, words: 'आधा, आधे, आधी, half, aadha, adha, 500'},
+  '250g': {perKg: 4, words: 'पाव, quarter, pav, paav, 250'},
+  '100g': {perKg: 10, words: '100'},
+} as const;
+
+const clean = (name: string | null) => name?.trim().replace(/\s+/g, ' ') ?? '';
+
+/** Keeps only what is really in the note. Anything unclear is left out, so the page asks for it. */
+export function checkReading(reading: Reading, said: string): Partial<Details> {
+  const details: Partial<Details> = {};
+  const words = new Set(wordsIn(said));
+  const numbers = numbersIn(said);
+  /** Each number in the note can be used once, so 20 kilos can't become ₹20 as well */
+  const take = (value: number | null) => {
+    const at = value === null ? -1 : numbers.indexOf(value);
+    if (at >= 0) numbers.splice(at, 1);
+    return at >= 0;
+  };
+
+  const product = {hi: clean(reading.product_hi), en: clean(reading.product_en)};
+  const productWords = wordsIn(reading.product_words ?? '');
+  const isSaid = productWords.length > 0 && productWords.every((word) => words.has(word));
+  const isName = /^[\p{Script=Devanagari}\s-]{2,40}$/u.test(product.hi) && /^[a-z][a-z\s'-]{1,39}$/i.test(product.en);
+  if (isSaid && isName) details.product = product;
+
+  const {quantity, quantity_unit: unit, quantity_period: period} = reading;
+  const isPerWeek = period === 'week' || period === 'not_said';
+  if (quantity !== null && take(quantity) && isPerWeek && (unit === 'kg' || unit === 'g')) {
+    const kg = unit === 'g' ? quantity / 1000 : quantity;
+    if (isIn(kg, MAX_KG)) details.kgPerWeek = kg;
+  }
+
+  const {price_rupees: rupees, price_for: priceFor} = reading;
+  if (rupees !== null && take(rupees) && priceFor !== 'packet_or_lot') {
+    const weight = WEIGHTS[priceFor];
+    const perKg = Math.round(rupees * weight.perKg * 100) / 100;
+    const isWeightSaid = !weight.words || wordsIn(weight.words).some((word) => words.has(word));
+    if (isWeightSaid && isIn(perKg, MAX_RUPEES)) details.pricePerKg = perKg;
+  }
+  return details;
+}

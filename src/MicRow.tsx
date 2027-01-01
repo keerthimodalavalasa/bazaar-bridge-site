@@ -17,7 +17,7 @@ type RowProps = {
 };
 
 export function MicRow({voice, onTap, onCancel, left, ref}: RowProps) {
-  const isListening = voice.isOn && voice.phase !== 'refused';
+  const isListening = voice.isOn && voice.phase !== 'stuck';
   return (
     <div className="bb-row">
       <div>{voice.isOn ? <Action line={words.listening.cancel} variant="ghost" onClick={onCancel} /> : left}</div>
@@ -35,14 +35,13 @@ export function MicRow({voice, onTap, onCancel, left, ref}: RowProps) {
 }
 
 /** One honest line about what happens to her words, or the words themselves as they arrive */
-export function MicNote({voice, isFirstNote}: {voice: VoiceNote; isFirstNote: boolean}) {
-  if (!voice.isOn || voice.phase === 'refused') return null;
-  const {working, goesOn, sampleNote, note, online, heard} = words.listening;
+export function MicNote({voice}: {voice: VoiceNote}) {
+  if (!voice.isOn || voice.phase === 'stuck') return null;
+  const {working, goesOn, sent, onDevice, online, heard} = words.listening;
   if (voice.said) return <Note line={heard(voice.said.slice(-60))} />;
   if (voice.phase === 'working') return <Note line={working} />;
-  if (voice.said !== null) return <Note line={voice.isOffline ? note : online} />;
-  if (!isFirstNote) return <Note line={goesOn} />;
-  return <Note line={voice.phase === 'sample' ? sampleNote : note} />;
+  if (voice.said !== null) return <Note line={voice.isOffline ? onDevice : online} />;
+  return <Note line={voice.isNote ? sent : goesOn} />;
 }
 
 /** She spoke, but it isn't clear which button she means */
@@ -55,15 +54,19 @@ export function Unsure({line, said}: {line: Line; said: string}) {
   );
 }
 
-export function MicRefused({voice, isMain}: {voice: VoiceNote; isMain: boolean}) {
+/** Why the microphone or the service didn't work */
+export function stuckLine({problem, isNote}: VoiceNote): Line {
+  const {noService, noMicrophone, useButtons} = words.listening;
+  if (problem === 'service') return noService;
+  return isNote ? noMicrophone : useButtons;
+}
+
+/** It says what is wrong. Only a note can go on with the sample, and only when she taps it. */
+export function Stuck({voice, onSample}: {voice: VoiceNote; onSample?: () => void}) {
   return (
     <div className="bb-buttons" role="status">
-      <Words line={words.listening.refused} size="lg" weight="semibold" />
-      <Action
-        line={words.listening.useSample}
-        variant={isMain ? 'primary' : 'secondary'}
-        onClick={voice.startSample}
-      />
+      <Words line={stuckLine(voice)} size="lg" weight="semibold" />
+      {voice.isNote && onSample && <Action line={words.listening.useSample} variant="primary" onClick={onSample} />}
     </div>
   );
 }

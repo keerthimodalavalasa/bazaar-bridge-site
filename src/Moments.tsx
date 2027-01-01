@@ -11,6 +11,7 @@ import {CounterOffer} from './CounterOffer';
 import {story} from './data/story';
 import type {FlowEvent, Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
+import {isComplete, nextQuestion} from './logic/note';
 import {ProductCard} from './ProductCard';
 import {Action, Note, Words} from './Words';
 
@@ -60,6 +61,7 @@ function CounterButtons({send, onAnother, wantsAnother}: Pick<Props, 'send' | 'o
 
 export function MomentView(props: Props) {
   const {moment, isNewest, send, onSpeak, onPlay, onAnother, wantsAnother, onOpenQuote, quoteFailed, quoteButtonRef} = props;
+  const {note} = moment;
   switch (moment.step) {
     case 'start':
       return (
@@ -72,6 +74,7 @@ export function MomentView(props: Props) {
       );
 
     case 'readback':
+      if (!note || !isComplete(note.details)) return null;
       return (
         <Message
           buttons={
@@ -84,10 +87,10 @@ export function MomentView(props: Props) {
             )
           }>
           <div className="bb-lines">
-            <Words line={words.readback.product} size="xl" weight="semibold" />
-            <Words line={words.readback.quantity} size="xl" weight="semibold" />
-            <Words line={words.readback.price} size="3xl" weight="bold" />
-            <Note line={words.readback.note} />
+            <Words line={note.details.product} size="xl" weight="semibold" />
+            <Words line={words.readback.quantity(note.details.kgPerWeek)} size="xl" weight="semibold" />
+            <Words line={words.readback.price(note.details.pricePerKg)} size="3xl" weight="bold" />
+            <Note line={note.isSample ? words.readback.sample : words.listening.heard(note.said)} />
           </div>
         </Message>
       );
@@ -95,20 +98,25 @@ export function MomentView(props: Props) {
     case 'unclear':
       return (
         <Message>
-          <Words line={words.unclear.say} size="lg" weight="semibold" />
+          <div className="bb-lines">
+            <Words line={words.questions[nextQuestion(note?.details ?? {}) ?? 'product']} size="lg" weight="semibold" />
+            {note?.said && <Note line={words.listening.heard(note.said)} />}
+          </div>
         </Message>
       );
 
     case 'card':
+      if (!note || !isComplete(note.details)) return null;
       return (
         <ChatMessage sender="assistant">
           <ChatMessageBubble variant="ghost" width="100%">
             <Words line={words.card.say} size="lg" weight="semibold" />
           </ChatMessageBubble>
-          <ProductCard />
+          <ProductCard {...note.details} />
           {isNewest && (
             <div className="bb-buttons">
               <Action line={words.card.find} variant="primary" onClick={() => send({type: 'showBuyers'})} />
+              {!note.isSample && <Note line={words.card.sampleNext} />}
             </div>
           )}
         </ChatMessage>

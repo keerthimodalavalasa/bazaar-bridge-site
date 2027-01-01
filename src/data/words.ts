@@ -1,5 +1,6 @@
 // Draft. A person who speaks this language must check it.
-// Hindi is Meena's language. The buyer reads English. Every number comes from story.ts.
+// Hindi is Meena's language. The buyer reads English. Her numbers come from her note, the sample ones from story.ts.
+import type {Details, Question} from '../logic/note';
 import {story, type Buyer} from './story';
 
 export type Line = {hi: string; en: string};
@@ -22,8 +23,15 @@ const result = (perKg: number): Line =>
     ? {hi: `हर किलो पर ₹${-perKg} का नुकसान होगा।`, en: `You would lose ₹${-perKg} on every kg.`}
     : {hi: `आप हर किलो पर ₹${perKg} कमाती हैं।`, en: `You earn ₹${perKg} on every kg.`};
 
+const questions: Record<Question, Line> = {
+  product: {hi: 'मैं समझ नहीं पाई। आप क्या बनाती हैं?', en: "I didn't catch that. What do you make?"},
+  quantity: {hi: 'आप हफ़्ते में कितने किलो बनाती हैं?', en: 'How many kg do you make in a week?'},
+  price: {hi: 'एक किलो का दाम कितना है?', en: 'How much for one kg?'},
+};
+
 export const words = {
   sampleData: 'Sample data',
+  sampleProduct: product,
   about: 'About',
 
   // The landing page is for judges and other visitors, so it is in English
@@ -51,7 +59,11 @@ export const words = {
       parts: [
         {
           title: 'Sample data today',
-          text: 'Meena, the buyers and all the prices are made up. Every first voice note gives the same sample, and no quote is sent to anyone.',
+          text: 'The buyers, the costs and the other producers are made up, and no quote is sent to anyone. After the product card, the screens still show the sample story.',
+        },
+        {
+          title: 'AI that works today',
+          text: 'The first voice note goes through our server to Sarvam AI. One model turns speech into words, and another picks out the product, quantity and price. Plain code then checks that each number was really said, and asks when one is missing.',
         },
         {
           title: 'Voice choices today',
@@ -59,7 +71,7 @@ export const words = {
         },
         {
           title: 'AI, in our design',
-          text: 'Our own speech service, picking out the product, quantity and price, comparing products, and writing the words of the quote. This is not connected yet.',
+          text: 'Comparing products, and writing the words of the quote. This is not connected yet.',
         },
         {
           title: 'Plain code, in our design',
@@ -78,16 +90,23 @@ export const words = {
   start: {
     show: {hi: 'बताइए, आप क्या बनाती हैं।', en: 'Tell me what you make.'},
     say: {
-      hi: 'पीला बटन दबाइए और बताइए कि आप क्या बनाती हैं, कितना बनाती हैं और दाम क्या है।',
-      en: 'Tap the yellow button and tell me what you make, how much and your price.',
+      hi: 'पीला बटन दबाइए और बताइए कि आप क्या बनाती हैं, कितना बनाती हैं और दाम क्या है। आपकी आवाज़ समझने के लिए सर्वम ए आई को भेजी जाएगी।',
+      en: 'Tap the yellow button and tell me what you make, how much and your price. Your voice will be sent to Sarvam AI to be understood.',
     },
-    tryUnclear: {hi: 'अधूरी बात वाला नमूना देखिए', en: 'Try an unclear note'},
+  },
+
+  typing: {
+    open: {hi: 'लिखकर बताइए', en: 'Type instead'},
+    // The example is the sample note
+    example: `जैसे: आम का अचार, हफ़्ते में ${seller.kgPerWeek} किलो, ₹${seller.pricePerKg} किलो`,
+    send: {hi: 'आगे बढ़िए', en: 'Go on'},
   },
 
   listening: {
     cancel: {hi: 'रद्द करें', en: 'Cancel'},
-    note: {hi: 'डेमो: आपकी रिकॉर्डिंग इसी फ़ोन में रहती है', en: 'Demo: your recording stays on this phone'},
-    sampleNote: {hi: 'डेमो: यह नमूना आवाज़ है', en: 'Demo: this is the sample voice note'},
+    sent: {hi: 'आपकी आवाज़ समझने के लिए Sarvam AI को जाती है', en: 'Your voice goes to Sarvam AI to be understood'},
+    notConnected: {hi: 'आवाज़ समझने वाली सेवा जुड़ी नहीं है। सिर्फ़ नमूना चलेगा।', en: 'The voice service is not connected. Only the sample works.'},
+    onDevice: {hi: 'डेमो: आपकी आवाज़ इसी फ़ोन में रहती है', en: 'Demo: your voice stays on this phone'},
     online: {hi: 'डेमो: ब्राउज़र आपकी बात इंटरनेट से समझता है', en: 'Demo: your browser understands your words online'},
     unsure: {hi: 'मैं समझ नहीं पाई। फिर से बोलिए या बटन दबाइए।', en: "I didn't understand. Speak again or tap a button."},
     noWords: {
@@ -97,35 +116,36 @@ export const words = {
     heard: (said: string): Line => ({hi: `मैंने सुना: “${said}”`, en: 'What I heard'}),
     goesOn: {hi: 'डेमो: कुछ भी बोलिए, अगला कदम आएगा', en: 'Demo: any words go to the next step'},
     working: {hi: 'आपकी बात समझ रही हूँ', en: 'Understanding your note'},
-    refused: {hi: 'माइक्रोफ़ोन बंद है। नमूना आवाज़ से आगे बढ़िए।', en: 'The microphone is off. Go on with the sample.'},
-    useSample: {hi: 'नमूना आवाज़ चलाइए', en: 'Use the sample voice note'},
+    noMicrophone: {hi: 'माइक्रोफ़ोन बंद है। लिखकर बताइए या नमूना देखिए।', en: 'The microphone is off. Type your note, or see the sample.'},
+    useButtons: {hi: 'माइक्रोफ़ोन बंद है। बटन दबाइए।', en: 'The microphone is off. Tap a button.'},
+    noService: {
+      hi: 'आपकी बात समझने वाली सेवा अभी नहीं मिली। फिर से कोशिश कीजिए या नमूना देखिए।',
+      en: 'I could not reach the service that understands your note. Try again, or see the sample.',
+    },
+    useSample: {hi: 'नमूना देखिए', en: 'See the sample'},
   },
 
   readback: {
-    product,
-    quantity: {hi: `हफ़्ते में ${seller.kgPerWeek} किलो`, en: `${seller.kgPerWeek} kg a week`},
+    quantity: (kg: number): Line => ({hi: `हफ़्ते में ${kg} किलो`, en: `${kg} kg a week`}),
+    price: (rupees: number): Line => ({hi: `₹${rupees} प्रति किलो`, en: `₹${rupees} per kg`}),
     yes: {hi: 'हाँ, सही है', en: 'Yes, correct'},
     again: {hi: 'फिर से बोलिए', en: 'Say it again'},
     play: {hi: 'फिर से सुनिए', en: 'Play again'},
-    note: {hi: 'डेमो: यहाँ हमेशा नमूना ही दिखता है', en: 'Demo: this always shows the sample'},
-    price: {hi: `₹${seller.pricePerKg} प्रति किलो`, en: `₹${seller.pricePerKg} per kg`},
-    say: {
-      hi: `${product.hi}, हफ़्ते में ${seller.kgPerWeek} किलो, एक किलो ₹${seller.pricePerKg} का। क्या यह सही है?`,
-      en: `${product.en}, ${seller.kgPerWeek} kg a week, ₹${seller.pricePerKg} per kg. Is that right?`,
-    },
+    sample: {hi: 'यह नमूना है, आपकी बात नहीं', en: 'This is the sample, not your note'},
+    say: ({product, kgPerWeek, pricePerKg}: Details): Line => ({
+      hi: `${product.hi}, हफ़्ते में ${kgPerWeek} किलो, एक किलो ₹${pricePerKg} का। क्या यह सही है?`,
+      en: `${product.en}, ${kgPerWeek} kg a week, ₹${pricePerKg} per kg. Is that right?`,
+    }),
   },
 
-  unclear: {
-    say: {
-      hi: 'दाम ठीक से सुनाई नहीं दिया। एक किलो का दाम कितना है?',
-      en: "I didn't catch the price. How much for one kg?",
-    },
-  },
+  questions,
 
   card: {
     say: {hi: 'आपका प्रोडक्ट कार्ड तैयार है।', en: 'Your product card is ready.'},
     photo: {hi: 'आपकी फ़ोटो यहाँ', en: 'Your photo here'},
     find: {hi: 'खरीदार खोजिए', en: 'Find buyers'},
+    // Until the next screens use her numbers
+    sampleNext: {hi: 'इसके आगे अभी नमूने की कहानी दिखती है', en: 'From here on you see the sample story'},
   },
 
   buyers: {

@@ -1,0 +1,95 @@
+// The server route with a stand-in for Sarvam AI. No key and no internet are needed.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import type {AddressInfo} from 'node:net';
+import {test, type TestContext} from 'node:test';
+import {noteRoute} from '../server/route.ts';
+
+const KEY = 'test-key';
+type Call = {url: string; headers: Headers; body: unknown};
+
+const json = (body: object, status = 200) => new Response(JSON.stringify(body), {status});
+const reading = {
+  product_words: 'आम का अचार', product_hi: 'आम का अचार', product_en: 'Mango pickle',
+  quantity: 20, quantity_unit: 'kg', quantity_period: 'week', price_rupees: 180, price_for: '1kg',
+};
+const answer = {choices: [{message: {content: JSON.stringify(reading)}}]};
+
+async function start(t: TestContext, key: string | undefined, respond: (call: Call) => Response = () => json({})) {
+  const calls: Call[] = [];
+  const route = noteRoute(key, async (url, init) => {
+    const call = {url: String(url), headers: new Headers(init?.headers), body: init?.body};
+    calls.push(call);
+    return respond(call);
+  });
+  const server = createServer((request, response) => void route(request, response));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const post = (body: Blob | string, type: string, query = '', from = origin) =>
+    fetch(`${origin}/${query}`, {method: 'POST', headers: {'content-type': type, origin: from}, body});
+  return {calls, origin, post};
+}
+
+test('a spoken note goes to speech, then to the chat model, with the key only in the header', async (t) => {
+  const {calls, post} = await start(t, KEY, ({url}) =>
+    url.endsWith('speech-to-text') ? json({transcript: 'आम का अचार 20 किलो ₹180 किलो'}) : json(answer),
+  );
+  const result = await post(new Blob(['sound']), 'audio/webm;codecs=opus');
+  assert.equal(result.status, 200);
+  const text = await result.text();
+  assert.deepEqual(JSON.parse(text), {
+    said: 'आम का अचार 20 किलो ₹180 किलो',
+    details: {product: {hi: 'आम का अचार', en: 'Mango pickle'}, kgPerWeek: 20, pricePerKg: 180},
+  });
+  assert.equal(text.includes(KEY), false);
+  assert.deepEqual(calls.map(({url}) => url), ['https://api.sarvam.ai/speech-to-text', 'https://api.sarvam.ai/v2/chat/completions']);
+  assert.ok(calls.every(({headers}) => headers.get('api-subscription-key') === KEY));
+  assert.equal(((calls[0].body as FormData).get('file') as File).type, 'audio/webm');
+});
+
+test('"180" after the price question needs no chat model', async (t) => {
+  const {calls, post} = await start(t, KEY, () => json({transcript: '180।'}));
+  const result = await post(new Blob(['sound']), 'audio/webm', '?asked=price');
+  assert.deepEqual(await result.json(), {said: '180।', details: {pricePerKg: 180}});
+  assert.equal(calls.length, 1);
+});
+
+test('silence gives no details and no made-up words', async (t) => {
+  const {calls, post} = await start(t, KEY, () => json({transcript: ''}));
+  assert.deepEqual(await (await post(new Blob(['sound']), 'audio/webm')).json(), {said: '', details: {}});
+  assert.equal(calls.length, 1);
+});
+
+test('without a key it says so, and calls nobody', async (t) => {
+  const {calls, origin, post} = await start(t, undefined);
+  assert.deepEqual(await (await fetch(origin)).json(), {isConnected: false});
+  assert.equal((await post('note', 'text/plain')).status, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('another website, a wrong type and a big body are refused', async (t) => {
+  const {calls, post} = await start(t, KEY);
+  assert.equal((await post('note', 'text/plain', '', 'https://example.com')).status, 403);
+  assert.equal((await post('{}', 'application/json')).status, 415);
+  assert.equal((await post('a'.repeat(3000), 'text/plain')).status, 413);
+  assert.equal(calls.length, 0);
+});
+
+test('a failing service is an error, never the sample, and the log has none of her words', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const {post} = await start(t, KEY, () => json({error: {code: 'insufficient_quota_error'}}, 402));
+  const result = await post('आम का अचार', 'text/plain');
+  assert.equal(result.status, 502);
+  assert.deepEqual(await result.json(), {error: 'service'});
+  assert.equal(logged.mock.callCount(), 1);
+  const line = String(logged.mock.calls[0].arguments[0]);
+  assert.match(line, /402 insufficient_quota_error/);
+  assert.equal(line.includes('अचार') || line.includes(KEY), false);
+});
+
+test('an answer that is not JSON is an error', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const {post} = await start(t, KEY, () => json({choices: [{message: {content: 'Sure!'}}]}));
+  assert.equal((await post('आम का अचार', 'text/plain')).status, 502);
+});

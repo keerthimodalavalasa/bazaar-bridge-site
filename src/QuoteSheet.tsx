@@ -4,7 +4,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import type {Buyer} from './data/story';
 import {words} from './data/words';
-import {MicNote, MicRefused, MicRow} from './MicRow';
+import {MicNote, MicRow, Stuck} from './MicRow';
 import type {VoiceNote} from './useVoiceNote';
 import {Action, Words} from './Words';
 
@@ -55,9 +55,9 @@ export function QuoteSheet(props: Props) {
             <Action line={words.quote.change} onClick={onChange} />
           </div>
           {unsure}
-          {voice.phase === 'refused' && <MicRefused voice={voice} isMain={false} />}
+          {voice.phase === 'stuck' && <Stuck voice={voice} />}
           <div className="bb-center">
-            <MicNote voice={voice} isFirstNote={false} />
+            <MicNote voice={voice} />
           </div>
           <MicRow
             voice={voice}
