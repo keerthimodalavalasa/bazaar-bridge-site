@@ -1,23 +1,21 @@
-import {lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState} from 'react';
-import {ChatLayout, ChatMessage, ChatMessageBubble, ChatMessageList} from '@astryxdesign/core/Chat';
+import {useEffect, useReducer, useRef, useState} from 'react';
 import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {findCommand, type Command} from './commands';
 import {words, type Line} from './data/words';
 import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, saleAt, type FlowEvent, type Moment} from './flow';
+import {Listen} from './Listen';
 import {nextQuestion} from './logic/note';
 import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
-import {MomentView} from './Moments';
+import {MomentButtons, MomentView} from './Moments';
 import {writeQuote} from './services/quote';
 import {speak, stop as stopSpeaking} from './services/speak';
 import {isConnected, sampleNote} from './services/voice';
+import {SoundBars} from './SoundBars';
 import {TypeNote} from './TypeNote';
 import {useVoiceNote} from './useVoiceNote';
 import {Action, Note, Words} from './Words';
-import './styles/chat.css';
-
-const loadQuoteSheet = () => import('./QuoteSheet');
-const QuoteSheet = lazy(() => loadQuoteSheet().then((file) => ({default: file.QuoteSheet})));
+import './styles/app.css';
 
 function spokenLine(moment: Moment): Line | undefined {
   const {step, note, asked, costs, isUnclear, quoteText} = moment;
@@ -52,19 +50,19 @@ function spokenLine(moment: Moment): Line | undefined {
   }
 }
 
-export function App({speaksFirst}: {speaksFirst: boolean}) {
+type Props = {
+  speaksFirst: boolean;
+  /** She opens the landing page from its top, and not with Back */
+  onAbout: () => void;
+};
+
+export function App({speaksFirst, onAbout}: Props) {
   const [flow, send] = useReducer(flowReducer, firstFlow);
   const micRef = useRef<HTMLButtonElement>(null);
-  const newestRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLElement>(null);
+  const momentRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
 
   const now = flow.moments[flow.moments.length - 1];
-  // The cost check stays the newest message while its quote is open
-  const newest = now.step === 'listening' ? -1 : flow.moments.findLastIndex(isMessage);
-  const [quoteStatus, setQuoteStatus] = useState<'notLoaded' | 'failed' | 'ready'>('notLoaded');
-  // The quote belongs to the last cost check, and keeps it while the sheet closes
-  const costMoment = flow.moments.findLast(({step}) => step === 'cost');
-  const quoteDeal = costMoment && dealAt(costMoment);
   const [isWriting, setIsWriting] = useState(false);
   const writing = useRef<AbortController | null>(null);
   const openQuote = async () => {
@@ -72,16 +70,9 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     if (isWriting || !deal?.buyer) return;
     const {signal} = (writing.current = new AbortController());
     setIsWriting(true);
-    try {
-      const [text] = await Promise.all([now.quoteText ?? writeQuote(deal.details.product, deal.buyer.id, signal), loadQuoteSheet()]);
-      if (signal.aborted) return;
-      setQuoteStatus('ready');
-      send({type: 'makeQuote', text});
-    } catch {
-      if (!signal.aborted) setQuoteStatus('failed');
-    } finally {
-      setIsWriting(false);
-    }
+    const text = now.quoteText ?? (await writeQuote(deal.details.product, deal.buyer.id, signal));
+    setIsWriting(false);
+    if (!signal.aborted) send({type: 'makeQuote', text});
   };
   // If she goes on to something else while it is written, the quote doesn't open over it
   useEffect(() => () => writing.current?.abort(), [now]);
@@ -120,9 +111,11 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     send(command);
   }
   const isStuck = voice.phase === 'stuck';
+  const isListening = voice.isOn && !isStuck;
   const isUnsure = unsureAbout?.moment === now && !voice.isOn;
-  const unsure = isUnsure && <Unsure line={unsureAbout.line} said={unsureAbout.said} />;
-  const isFirstScreen = flow.moments.slice(1).every((moment) => moment.step === 'listening');
+  // A whole new note. An answer to one question keeps that question on the page.
+  const isNewNote = now.step === 'start' || (now.step === 'listening' && !now.note && !now.asked);
+  const shown = now.step !== 'listening' ? now : isNewNote ? flow.moments[0] : flow.moments.findLast(isMessage)!;
 
   // Without a server that has a key, only the sample works, and the first screen says so
   const [hasService, setHasService] = useState<boolean>();
@@ -149,37 +142,17 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
     return stopSpeaking;
   }, [now, flow.wentBack, speaksFirst]);
 
-  // Show the end of the chat. A message taller than the screen starts from its top.
+  // A new step starts from its top
   useEffect(() => {
-    const chat = pageRef.current!.querySelector('.bb-chat')!;
-    const message = newestRef.current;
-    chat.scrollTop = chat.scrollHeight;
-    // Astryx leaves 40px free above the microphone
-    const room = chat.clientHeight - chat.lastElementChild!.clientHeight - 40;
-    if (isStuck || isUnsure || !message || message.offsetHeight <= room) return;
-    // Astryx follows the end of the chat until it hears a scroll up, so it hears one now
-    chat.dispatchEvent(new Event('scroll'));
-    message.scrollIntoView({block: 'start'});
-    chat.dispatchEvent(new Event('scroll'));
+    stepRef.current!.scrollTop = 0;
   }, [now, isStuck, isUnsure]);
 
-  // When the button she used goes away, the keyboard goes on from the new message or the microphone
+  // When the button she used goes away, the keyboard goes on from the new step or the microphone
   useEffect(() => {
     if (!flow.hasTapped || document.activeElement !== document.body) return;
-    const next = isFirstScreen ? micRef.current : (newestRef.current ?? micRef.current);
+    const next = isNewNote ? micRef.current : momentRef.current;
     next?.focus({preventScroll: true});
-  }, [now, flow.hasTapped, isFirstScreen]);
-
-  // After the sheet closes, the keyboard goes on from its button, or from what replaced it
-  const quoteButtonRef = useRef<HTMLButtonElement>(null);
-  const returnFocusRef = useMemo(
-    () => ({
-      get current() {
-        return quoteButtonRef.current ?? newestRef.current ?? micRef.current;
-      },
-    }),
-    [],
-  );
+  }, [now, flow.hasTapped, isNewNote]);
 
   /** A new voice note: the story starts again */
   const startNote = () => {
@@ -217,114 +190,90 @@ export function App({speaksFirst}: {speaksFirst: boolean}) {
   };
 
   const takesNote = ['start', 'listening', 'unclear', 'ask'].includes(now.step);
-  const [isTyping, setIsTyping] = useState(false);
+  // A typed note needs the service too, so without it the sample is there instead. A typed number doesn't.
+  const canType = takesNote && (hasService !== false || now.asked !== undefined);
+  const messages = flow.moments.filter(isMessage).length;
+  /** The step where she chose to type. The field stays open for the next questions. */
+  const [typesSince, setTypesSince] = useState<number>();
 
-  const dock = (
-    <div className="bb-dock">
-      {!isStuck && (isFirstScreen || (voice.isOn && now.step !== 'quote')) && (
-        // It keeps its height, so the microphone doesn't move under her finger
-        <div className="bb-hint">
-          {isFirstScreen && (
-            <div style={{visibility: voice.isOn ? 'hidden' : 'visible'}}>
-              <Words line={words.mic.hint} weight="semibold" />
-            </div>
-          )}
-          <MicNote voice={voice} />
-          {now.step === 'start' && hasService !== undefined && (
-            <Note line={hasService ? words.listening.sent : words.listening.notConnected} />
-          )}
-        </div>
-      )}
-      <MicRow voice={voice} onTap={tapMic} onCancel={cancelSpeaking} ref={micRef} />
-      {/* A typed note needs the service too, so without it the sample is here instead. A typed number doesn't. */}
-      {takesNote && hasService === false && !now.asked && !voice.isOn && (
-        <Action line={words.listening.useSample} variant="ghost" onClick={useSample} />
-      )}
-      {takesNote && (hasService !== false || now.asked) && (
-        <TypeNote
-          // A new message starts with an empty field. After a failed try her text is still there.
-          key={flow.moments.filter(isMessage).length}
-          isHidden={voice.isOn && !isStuck}
-          isOpen={isTyping}
-          onOpen={() => setIsTyping(true)}
-          isNumber={asked !== undefined && asked !== 'product'}
-          example={asked ? undefined : words.typing.example}
-          onSend={typeNote}
-        />
-      )}
-    </div>
-  );
+  // The microphone is the only thing to do here, so it says how to use it
+  const showsHint = isNewNote || (now.step === 'done' && !nextEvent);
+  const step = `${flow.moments.length}-${now.step}`;
 
   return (
-    <main className={isFirstScreen ? 'bb-page bb-first' : 'bb-page'} ref={pageRef}>
+    <main className="bb-page">
       <div className="bb-top">
         <Text type="supporting">{words.sampleData}</Text>
-        <Link href="#">{words.about}</Link>
+        <Link href="#" hasUnderline onClick={onAbout}>{words.about}</Link>
       </div>
-      <ChatLayout className="bb-chat" scrollButton={null} composer={dock}>
-        <ChatMessageList>
-          {flow.moments.map((moment, i) =>
-            !isMessage(moment) ? null : (
-              <div
-                key={`${i}-${moment.step}`}
-                // The three buyers arrive one by one, so their message doesn't fade in as a whole
-                className={moment.step === 'buyers' ? 'bb-moment' : 'bb-enter bb-moment'}
-                tabIndex={-1}
-                ref={i === newest ? newestRef : undefined}>
-                <MomentView
-                  moment={moment}
-                  isNewest={i === newest}
-                  main={nextEvent}
-                  send={choose}
-                  onSpeak={startNote}
-                  onPlay={play}
-                  onOpenQuote={() => {
-                    voice.cancel();
-                    void openQuote();
-                  }}
-                  isWriting={isWriting}
-                  quoteFailed={quoteStatus === 'failed'}
-                  quoteButtonRef={quoteButtonRef}
-                />
-              </div>
-            ),
-          )}
-          {unsure && now.step !== 'quote' && (
-            <div className="bb-enter">
-              <ChatMessage sender="assistant">
-                <ChatMessageBubble width="100%">{unsure}</ChatMessageBubble>
-              </ChatMessage>
-            </div>
-          )}
-          {problem && now.step !== 'quote' && (
-            <div className="bb-enter">
-              <ChatMessage sender="assistant">
-                <ChatMessageBubble width="100%">
-                  <Stuck voice={voice} line={problem} onSample={now.asked ? undefined : useSample} />
-                </ChatMessageBubble>
-              </ChatMessage>
-            </div>
-          )}
-        </ChatMessageList>
-      </ChatLayout>
-      {quoteStatus === 'ready' && quoteDeal && costMoment.quoteText && (
-        <Suspense fallback={null}>
-          <QuoteSheet
-            isOpen={now.step === 'quote'}
-            deal={quoteDeal}
-            text={costMoment.quoteText}
-            returnFocusRef={returnFocusRef}
-            onListen={play}
-            onSend={() => choose({type: 'send'})}
-            onChange={startNote}
-            onClose={cancel}
-            voice={voice}
-            onTapMic={tapMic}
-            onCancelSpeaking={cancelSpeaking}
-            unsure={unsure}
+
+      <div className="bb-step" aria-live="polite" ref={stepRef}>
+        {isUnsure && <Unsure line={unsureAbout.line} said={unsureAbout.said} />}
+        {problem && <Stuck voice={voice} line={problem} onSample={now.asked ? undefined : useSample} />}
+        {/* The three buyers arrive one by one, so their step doesn't fade in as a whole. When a whole note failed,
+            the reason takes the place of the question. */}
+        <div key={step} className={shown.step === 'buyers' ? 'bb-moment' : 'bb-moment bb-enter'} hidden={problem && isNewNote} tabIndex={-1} ref={momentRef}>
+          <MomentView
+            moment={shown}
+            before={flow.moments.at(-2)}
+            onChoose={shown === now ? (buyer) => choose({type: 'choose', buyer}) : undefined}
           />
-        </Suspense>
-      )}
+          {isListening && voice.isNote && <SoundBars recording={voice.recording} count={17} />}
+        </div>
+      </div>
+
+      <div className="bb-dock bb-dark">
+        <div key={step} className="bb-buttons">
+          <MomentButtons
+            moment={now}
+            main={nextEvent}
+            send={choose}
+            onSpeak={startNote}
+            onOpenQuote={() => {
+              voice.cancel();
+              void openQuote();
+            }}
+            isWriting={isWriting}
+          />
+          {takesNote && hasService === false && !now.asked && !voice.isOn && (
+            <Action line={words.listening.useSample} variant="primary" onClick={useSample} />
+          )}
+        </div>
+        {canType && typesSince !== undefined && (
+          <TypeNote
+            // A new step has an empty field. After a failed try her text is still there.
+            key={messages}
+            isHidden={isListening}
+            isNumber={asked !== undefined && asked !== 'product'}
+            example={asked ? undefined : words.typing.example}
+            hasAutoFocus={typesSince === messages}
+            onSend={typeNote}
+          />
+        )}
+        {!showsHint && <MicNote voice={voice} />}
+        {/* It is at the bottom, so it doesn't move under her finger when the rest changes */}
+        <MicRow
+          voice={voice}
+          onTap={tapMic}
+          onCancel={cancelSpeaking}
+          left={<Listen line={now.step === 'start' || now.step === 'quote' ? words.quote.listen : undefined} onClick={play} />}
+          right={
+            now.step === 'quote' ? <Action line={words.quote.close} variant="ghost" onClick={cancel} />
+            : canType && typesSince === undefined ? <Action line={words.typing.open} variant="ghost" onClick={() => setTypesSince(messages)} />
+            : undefined
+          }
+          ref={micRef}
+        />
+        {showsHint && (
+          <div className="bb-hint">
+            <Words line={isListening ? words.mic.stop : words.mic.hint} size="lg" weight="semibold" />
+            {voice.isOn ? <MicNote voice={voice} />
+              : now.step === 'start' && hasService !== undefined && (
+                <Note line={hasService ? words.listening.sent : words.listening.notConnected} />
+              )}
+          </div>
+        )}
+      </div>
     </main>
   );
 }

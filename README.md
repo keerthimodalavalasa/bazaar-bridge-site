@@ -150,7 +150,8 @@ Run on January 1, 2027, with Sarvam AI's live service.
 | Typed notes and answers about money, understood right (`npm run check:notes`) | 37 of 37 |
 | Quotes that follow our rules, for each sample buyer and food (`npm run check:quotes`) | 32 of 32 |
 | Spoken sentences in which every number is right (`npm run check:voice`) | 45 of 45 |
-| Scripted runs in Chrome at phone size: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
+| Scripted runs in Chrome at phone size, before the new design: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
+| The whole sample story in Chrome in the new design, at 10 screen sizes from 320 to 1920 pixels wide, with stand-in answers instead of the live service | 10 of 10 pass |
 | A 28-second note is understood in | About 2 seconds |
 | She hears an answer after | 0.5 to 1.4 seconds |
 
@@ -196,6 +197,7 @@ Without the key, the link still shows the sample story. On the free plan the fun
 | --- | --- |
 | `src/logic/` | Checking her words, and everything about money |
 | `src/data/` | All texts in Hindi and English, and the sample data |
+| `src/landing/` | The moving parts of the landing page |
 | `src/services/` | Recording, and the calls from the page to our server |
 | `server/` | The three routes, and the calls to Sarvam AI |
 | `netlify/` | The same routes as a Netlify function |
@@ -210,7 +212,9 @@ Speech to text, the language model and the Hindi voice are services of Sarvam AI
 | React and React DOM | MIT |
 | Astryx by Meta: core, neutral theme and command line tool | MIT |
 | StyleX | MIT |
-| Anek Latin, through Fontsource | SIL Open Font License 1.1 |
+| Anek Latin and Anek Devanagari, as our own small files in `src/fonts/` | SIL Open Font License 1.1 |
 | Vite, TypeScript, Oxlint | MIT, Apache 2.0, MIT |
+
+The pictures in `src/pictures/` were made with an AI image model. They show no real person, product or place.
 
 The motion curves follow Emil Kowalski's design skill (MIT). The site was built with the help of an AI coding assistant.

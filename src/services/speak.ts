@@ -3,6 +3,7 @@
 import type {Line} from '../data/words.ts';
 import {sentencesOf} from '../logic/sentences.ts';
 import * as browserVoice from './browserVoice.ts';
+import type {VoiceEvents} from './browserVoice.ts';
 
 const LIMIT_MS = 8000;
 
@@ -46,7 +47,7 @@ export function stop() {
   browserVoice.stop();
 }
 
-export async function speak(line: Line): Promise<void> {
+export async function speak(line: Line, events: VoiceEvents = {}): Promise<void> {
   stop();
   const mine = current;
   const sentences = sentencesOf(line.hi);
@@ -60,10 +61,12 @@ export async function speak(line: Line): Promise<void> {
       player.src = sound;
       const end = new Promise((resolve) => (player.onended = resolve));
       await player.play();
+      if (i === 0) events.onStart?.(sentences.length === 1 ? player.duration : undefined);
       await end;
     } catch {
-      if (mine === current) browserVoice.speak(sentences.slice(i).join(' '));
+      if (mine === current) browserVoice.speak(sentences.slice(i).join(' '), events);
       return;
     }
   }
+  if (mine === current) events.onEnd?.();
 }

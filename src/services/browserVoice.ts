@@ -3,6 +3,16 @@
 // If it fails or stays silent it gets one more try. Without a Hindi voice the words are still on the screen.
 
 const START_LIMIT_MS = 15_000;
+
+/** What a part of the page that follows the voice can hear about it */
+export type VoiceEvents = {
+  /** With the length of the sound in seconds, if it is known */
+  onStart?: (seconds?: number) => void;
+  onEnd?: () => void;
+  /** Nothing can read the line aloud */
+  onSilent?: () => void;
+};
+
 let waiting = 0;
 let current = 0;
 
@@ -20,29 +30,36 @@ function findHindiVoice() {
   return voices.find((voice) => voice.localService) ?? voices[0];
 }
 
-export function speak(text: string, triesLeft = 1) {
+export function speak(text: string, events: VoiceEvents = {}, triesLeft = 1) {
   const synth = window.speechSynthesis;
-  if (!synth) return;
+  if (!synth) return events.onSilent?.();
   stop();
   const mine = current;
   const tryAgain = () => {
-    if (mine === current && triesLeft > 0) speak(text, triesLeft - 1);
+    if (mine !== current) return;
+    if (triesLeft > 0) speak(text, events, triesLeft - 1);
+    else events.onSilent?.();
   };
 
   const voice = findHindiVoice();
   // Online voices can join the list a little later
   if (!voice && synth.getVoices().length > 0) {
     const lookAgain = () => {
-      if (mine === current) speak(text, triesLeft);
+      if (mine === current) speak(text, events, triesLeft);
     };
     synth.addEventListener('voiceschanged', lookAgain, {once: true});
-    return;
+    return events.onSilent?.();
   }
   const words = new SpeechSynthesisUtterance(text);
   words.lang = 'hi-IN';
   words.voice = voice ?? null;
   words.addEventListener('start', () => {
-    if (mine === current) clearTimeout(waiting);
+    if (mine !== current) return;
+    clearTimeout(waiting);
+    events.onStart?.();
+  });
+  words.addEventListener('end', () => {
+    if (mine === current) events.onEnd?.();
   });
   words.addEventListener('error', tryAgain);
   waiting = window.setTimeout(tryAgain, START_LIMIT_MS);

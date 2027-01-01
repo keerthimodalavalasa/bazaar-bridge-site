@@ -32,7 +32,7 @@ export type FlowEvent =
   | {type: 'biggerOrder' | 'join' | 'notNow' | 'lowerPrice' | 'another' | 'offer' | 'noThanks'}
   | {type: 'choose'; buyer: BuyerId};
 
-/** One entry in the chat. The last one is the screen she is on. */
+/** One step of the story. The last one is the page she is on. */
 export type Moment = {
   step: Step;
   buyer?: BuyerId;
@@ -62,7 +62,7 @@ export type Flow = {
 
 export const firstFlow: Flow = {moments: [{step: 'start'}], hasTapped: false, wentBack: false};
 
-/** Listening and the quote sheet sit on top of the chat. They don't stay in it as messages. */
+/** Listening and the quote come on top of a step. They don't stay in the story as steps. */
 export const isMessage = ({step}: Moment) => step !== 'listening' && step !== 'quote';
 
 const next: Record<Step, Partial<Record<FlowEvent['type'], Step>>> = {

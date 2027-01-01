@@ -5,24 +5,24 @@ import {neutralTheme} from '@astryxdesign/theme-neutral';
 
 export const colorModes = ['light'];
 
-// Hindi and other Indian scripts use the phone's own font: Anek Devanagari alone is about 250 KB.
+// Anek has a Latin and a Devanagari file, in src/fonts. Other Indian scripts use the phone's own font.
 export const bazaarTheme = defineTheme({
   name: 'bazaar',
   extends: neutralTheme,
   typography: {
     scale: {base: 17, ratio: 1.2},
     body: {
-      family: 'Anek Latin Variable',
+      family: 'Anek',
       fallbacks: 'system-ui, "Noto Sans Devanagari", sans-serif',
     },
     heading: {
-      family: 'Anek Latin Variable',
+      family: 'Anek',
       fallbacks: 'system-ui, "Noto Sans Devanagari", sans-serif',
     },
   },
   tokens: {
-    // Kaccha aam green: the brand colour and every normal button
-    '--color-accent': ['#1E6B3C', '#1E6B3C'],
+    // Mango leaf: every normal button on a light ground. On the dark ground it is raw mango, in base.css
+    '--color-accent': ['#0E3B22', '#0E3B22'],
     '--color-on-accent': ['#FFFFFF', '#FFFFFF'],
     // Page and surfaces
     '--color-background-body': ['#F7F9F7', '#F7F9F7'],
@@ -32,7 +32,7 @@ export const bazaarTheme = defineTheme({
     // Words
     '--color-text-primary': ['#17231C', '#17231C'],
     '--color-text-secondary': ['#4C5C52', '#4C5C52'],
-    '--color-text-accent': ['#1E6B3C', '#1E6B3C'],
+    '--color-text-accent': ['#0E3B22', '#0E3B22'],
     // Large buttons are 48px high. Astryx starts at 36px
     '--size-element-lg': '48px',
     // Loss warning only
