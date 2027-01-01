@@ -66,7 +66,7 @@ function useSampleNote(moveLetters: (ms: number) => void, onAnswer: () => void) 
       setSaid(noteWords.length);
       setStage('done');
       onAnswer();
-      void speak(landing.earns);
+      void speak(landing.check.answer);
     };
     void speak(landing.voiceNote, {
       onStart: begin,
@@ -195,9 +195,9 @@ export function Hero() {
           </p>
           <p>{landing.voiceNote.en}</p>
         </div>
-        <div className="bb-bubble bb-bubble-earns">
-          <p lang="hi"><span className="bb-said">{landing.earns.hi}</span></p>
-          <p>{landing.earns.en}</p>
+        <div className="bb-bubble bb-bubble-answer" data-status={landing.check.status}>
+          <p lang="hi"><span className="bb-said">{landing.check.answer.hi}</span></p>
+          <p>{landing.check.answer.en}</p>
         </div>
 
         <div className="bb-jar" ref={jarRef}>

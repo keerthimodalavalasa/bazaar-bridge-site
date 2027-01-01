@@ -1,7 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {sampleCosts, sampleDetails} from '../data/story';
 import {words} from '../data/words';
-import {sampleOffer} from '../logic/deal';
 import {checkPrice} from '../logic/price';
 import beam from '../pictures/beam.webp';
 import coins from '../pictures/coins.webp';
@@ -19,7 +18,7 @@ const MOST_DEGREES = 9;
 
 /** A real balance scale: her cost on one side, the price on the other */
 export function BadPrice() {
-  const [price, setPrice] = useState(() => sampleOffer(sampleDetails.pricePerKg));
+  const [price, setPrice] = useState(sampleDetails.pricePerKg);
   const [isSeen, setIsSeen] = useState(false);
   const check = checkPrice(price, sampleCosts);
   const scale = useRef<HTMLDivElement>(null);

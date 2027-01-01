@@ -16,9 +16,10 @@ const inIndia = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2});
 const number = (value: number) => inIndia.format(value);
 const rupees = (value: number) => `₹${number(value)}`;
 
-/** The sample story, for the landing page */
+/** The sample story, for the landing page: her own price loses money, and only the safe one gets a quote */
 const sample = makeDeal(findSale(sampleDetails, 'canteen'), sampleCosts);
-const lowOffer = sampleOffer(sampleDetails.pricePerKg);
+const safeSample = makeDeal(findSale({...sampleDetails, pricePerKg: sample.check.lowestSafe}, 'canteen'), sampleCosts);
+const lowOffer = sampleOffer(safeSample.details.pricePerKg);
 
 const join = (...lines: Line[]): Line => ({hi: lines.map(({hi}) => hi).join(' '), en: lines.map(({en}) => en).join(' ')});
 
@@ -136,9 +137,12 @@ export const words = {
     menu: 'Menu',
     close: 'Close',
     how: {title: 'How it works', speak: 'Speak once', check: 'Check the cost', quote: 'Get the quote'},
-    earns: result(sample.check.profitPerKg),
-    sum: `₹${sampleDetails.pricePerKg} − ₹${sample.check.costPerKg} = ₹${sample.check.profitPerKg}`,
-    quote: sample,
+    check: {
+      status: sample.check.status,
+      sum: `${rupees(sampleDetails.pricePerKg)} − ${rupees(sample.check.costPerKg)} = ${sample.check.profitPerKg < 0 ? '−' : ''}${rupees(Math.abs(sample.check.profitPerKg))}`,
+      answer: join(result(sample.check.profitPerKg), lowest(sample.check)),
+    },
+    quote: safeSample,
     no: {
       title: 'It says no to a bad price',
       move: 'Move the price',

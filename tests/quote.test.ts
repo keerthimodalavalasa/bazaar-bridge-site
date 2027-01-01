@@ -75,7 +75,7 @@ test('her own name for the food may have any word in it', () => {
 });
 
 test('the page puts her own numbers in the blanks', () => {
-  const deal = makeDeal(findSale({...sampleDetails, kgPerWeek: 50}, 'canteen'), sampleCosts);
+  const deal = makeDeal(findSale({...sampleDetails, kgPerWeek: 50, pricePerKg: 180}, 'canteen'), sampleCosts);
   const {en, hi} = words.quote.message(deal, good);
   assert.match(en, /give you 20 kg a week at ₹180 per kg\./); // the canteen needs 20 of her 50 kilos
   assert.match(hi, /हफ़्ते में 20 किलो, ₹180 प्रति किलो के दाम पर/);

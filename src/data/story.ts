@@ -2,11 +2,11 @@
 import type {Details, Kind} from '../logic/note.ts';
 import type {Costs} from '../logic/price.ts';
 
-/** Meena's own note. The demo uses it when the voice service can't be reached. */
+/** Meena's own note. The demo uses it when the voice service can't be reached. At this price she loses money, so the warning comes early. */
 export const sampleDetails: Details = {
   product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'},
   kgPerWeek: 20,
-  pricePerKg: 180,
+  pricePerKg: 150,
 };
 export const sellerName = 'Meena';
 
