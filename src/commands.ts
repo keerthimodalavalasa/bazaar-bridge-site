@@ -1,7 +1,7 @@
 // What she can say at each step. It finds the button she means. If that isn't clear it finds nothing,
 // and then the page asks again. It never guesses.
 import type {BuyerId} from './data/story.ts';
-import {dealAt, saleAt, type FlowEvent, type Moment} from './flow.ts';
+import {betterPrice, dealAt, saleAt, type FlowEvent, type Moment} from './flow.ts';
 
 export type Command = FlowEvent | {type: 'play'};
 
@@ -11,6 +11,7 @@ const NO = 'नहीं, नही, मत, नो, नॉट, गलत, र�
 const PLAY = 'सुन*, प्ले, लिसन, रिपीट, play, listen, repeat, sun*';
 const CHANGE = 'बदल*, चेंज, change, badal*';
 const AGAIN = 'फिर, दोबारा, अगेन, again, phir, dobara';
+const BUY = 'खरीद*, खोज*, ढूँढ*, दिखा*, फाइंड, बायर*, कोटेशन, क्वोटेशन, कोट, find, buyer*, show, quote, quotation, khari*, khoj*, dikha*';
 const COSTS = 'खर्च*, लागत, कॉस्ट, cost, costs, kharch*';
 
 /** The same spelling for words that Chrome writes in more than one way */
@@ -32,6 +33,22 @@ const BUYERS: Record<BuyerId, string> = {
   hotel: 'होटल, होटेल, hotel',
   sweets: 'मिठाई*, स्वीट*, sweet*, mithai*',
   store: 'किराना, किराने, ग्रोसरी, kirana, grocery',
+  tea: 'चाय, स्टेशन, tea, station, chai',
+  cafe: 'कैफ़े, कैफे, घाट, cafe, ghat',
+  lassi: 'लस्सी, lassi',
+  caterer: 'कैटरर, केटरर, शादी, caterer, shaadi',
+  kitchen: 'रसोई, मंदिर, kitchen, rasoi, mandir',
+  chaat: 'चाट, ठेला, chaat, thela',
+  boutique: 'बुटीक, शहर, boutique',
+  craft: 'हस्तशिल्प, हैंडीक्राफ्ट, handicraft, craft',
+  cloth: 'कपड़े, कपड़ा, cloth, kapde',
+  temple: 'मंदिर, टेंपल, temple, mandir',
+  decorator: 'सजावट, शादी, डेकोरेटर, decorator, sajawat',
+  florist: 'फूल, flower, phool',
+  dhaba: 'ढाबा, ढाबे, हाईवे, dhaba, highway',
+  grocer: 'सब्ज़ी, सब्जी, vegetable, sabzi',
+  puja: 'पूजा, puja, pooja',
+  trader: 'थोक, व्यापारी, होलसेल, wholesale, trader',
 };
 /** "Hostel" can mean two buyers. It is clear only when one of them is on the screen. */
 const SHARED: Partial<Record<BuyerId, string>> = {
@@ -48,7 +65,6 @@ const NEAREST = 'पास, नज़दीक*, nearest, paas';
 
 /** main is what the main button of this step does */
 export function findCommand(moment: Moment, said: string, main?: FlowEvent): Command | undefined {
-  const deal = dealAt(moment);
   const text = ` ${tidy(said)} `;
   const has = (list: string) =>
     list.split(',').some((entry) => {
@@ -56,7 +72,7 @@ export function findCommand(moment: Moment, said: string, main?: FlowEvent): Com
       return word !== '' && text.includes(word.endsWith('*') ? ` ${word.slice(0, -1)}` : ` ${word} `);
     });
 
-  // Her answers about money go to the server. Only "no" to the question about a low offer is a button.
+  // Her answers about her costs go to the server. Only "no" to the question about a low offer is a button.
   if (moment.asked) return moment.asked === 'offer' && has(NO) ? {type: 'notNow'} : undefined;
   if (has(PLAY) && !has(NO)) return {type: 'play'};
 
@@ -65,20 +81,17 @@ export function findCommand(moment: Moment, said: string, main?: FlowEvent): Com
       if (has(NO) || has(CHANGE) || has(AGAIN)) return {type: 'listen'};
       return has(YES) ? {type: 'confirm'} : undefined;
 
-    case 'costs':
-      if (has(NO) || has(CHANGE) || has(AGAIN)) return {type: 'changeCosts'};
+    case 'sample':
       return has(YES) ? {type: 'confirm'} : undefined;
 
-    case 'card':
-      if (has(NO)) return;
-      return has(YES) || has('खरीद*, खोज*, ढूँढ*, दिखा*, फाइंड, बायर*, find, buyer*, show, khari*, khoj*, dikha*')
-        ? {type: 'showBuyers'}
-        : undefined;
+    case 'costs':
+      if (has(NO) || has(CHANGE) || has(AGAIN)) return {type: 'changeCosts'};
+      return has(YES) || has('कमा*, कितना, kama*, earn') ? {type: 'confirm'} : undefined;
 
     case 'buyers': {
       if (has(NO)) return;
+      if (has(CHANGE)) return {type: 'changePrice'};
       const shown = saleAt(moment)?.matches ?? [];
-      if (shown.length === 0) return main && (has(YES) || has('दाम, रख*, price, use, rakh*')) ? main : undefined;
       const nearest = Math.min(...shown.map(({km}) => km));
       const ways = [
         shown.filter(({id}) => has(BUYERS[id])),
@@ -93,18 +106,15 @@ export function findCommand(moment: Moment, said: string, main?: FlowEvent): Com
     case 'cost':
       if (has(COSTS)) return has(CHANGE) || has(NO) ? {type: 'changeCosts'} : undefined;
       if (has(NO)) return;
-      if (deal?.check.status !== 'safe') {
-        // There is no quote for this price, so she hears the reason again
-        if (has('कोटेशन, क्वोटेशन, कोट, क्वोट, quote, quotation')) return {type: 'play'};
-        return main?.type === 'usePrice' && (has(YES) || has('दाम, रख*, खरीद*, price, use, buyer*, rakh*')) ? main : undefined;
+      if (main?.type === 'usePrice') {
+        // There are no buyers for this price, so she hears the reason again
+        if (has(BUY)) return {type: 'play'};
+        return has(YES) || has('दाम, रख*, माँग*, price, use, ask, rakh*, maang*') || has(String(betterPrice(moment))) ? main : undefined;
       }
-      return has(YES) || has('कोटेशन, कोटेशन्स, क्वोटेशन, कोट, क्वोट, बना*, मेक, quote, quotation, make, bana*')
-        ? {type: 'makeQuote'}
-        : undefined;
+      return main?.type === 'showBuyers' && (has(YES) || has(BUY)) ? main : undefined;
 
     case 'quote':
-      if (has(CHANGE)) return {type: 'listen'};
-      if (has(NO) || has('बंद, क्लोज़, close, band')) return {type: 'back'};
+      if (has(NO) || has(CHANGE) || has('वापस, पीछे, back, vapas, बंद, क्लोज़, close, band')) return {type: 'back'};
       return has(YES) || has('भेज*, सेंड, send, bhej*') ? {type: 'send'} : undefined;
 
     case 'done':
@@ -118,8 +128,8 @@ export function findCommand(moment: Moment, said: string, main?: FlowEvent): Com
       return has(YES) || has('जुड़*, जोड़*, जॉइन, ज्वाइन, join, jud*, jod*') ? {type: 'join'} : undefined;
 
     case 'counter': {
-      const prices: string[] = text.match(/\d{2,}/g) ?? [];
-      const ours = String(deal?.counter?.suggest);
+      const prices: string[] = text.match(/\d+/g) ?? [];
+      const ours = String(dealAt(moment)?.counter?.suggest);
       const saysOurs = prices.includes(ours);
       const saysOther = prices.some((price) => price !== ours);
       if (saysOurs && saysOther) return;

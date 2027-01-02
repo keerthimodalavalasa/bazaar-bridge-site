@@ -1,32 +1,51 @@
 // What her note says, checked by plain code. The AI only points at words and numbers in the note.
 // A number that she didn't say never gets through, and then the page asks one question.
 
-/** What sort of food it is, so that it can be matched with buyers */
+/** What sort of food it is, so that it can be matched with buyers. The AI picks one of these. */
 export const KINDS = [
   'mango_pickle', 'lemon_pickle', 'other_pickle', 'papad', 'sweets', 'snacks', 'spices', 'ghee', 'bakery', 'other',
 ] as const;
-export type Kind = (typeof KINDS)[number];
+/** Other goods. The sample makers sell them, and plain code knows some by name. */
+export const GOODS = ['clay_cups', 'leaf_plates', 'dupattas', 'garlands', 'mushrooms', 'incense'] as const;
+export type Kind = (typeof KINDS)[number] | (typeof GOODS)[number];
 
-export type Product = {hi: string; en: string; kind: Kind};
-export type Details = {product: Product; kgPerWeek: number; pricePerKg: number};
+type InBoth = {hi: string; en: string};
+/** How she counts and prices it */
+export type Unit = {
+  /** Her price is for this many: 1, or 100 for small things */
+  lot: 1 | 100;
+  one: InBoth;
+  many: InBoth;
+  /** "On every one", because the Hindi word changes its ending there */
+  onEach: InBoth;
+};
+export const KILO_UNIT: Unit = {
+  lot: 1, one: {hi: 'किलो', en: 'kg'}, many: {hi: 'किलो', en: 'kg'}, onEach: {hi: 'हर किलो पर', en: 'on every kg'},
+};
+
+/** Without a unit it is sold by the kilo. Every spoken note is. */
+export type Product = {hi: string; en: string; kind: Kind; unit?: Unit};
+export const unitOf = ({unit}: Pick<Product, 'unit'>) => unit ?? KILO_UNIT;
+/** price: for one lot of its unit */
+export type Details = {product: Product; perWeek: number; price: number};
 export type Question = 'product' | 'quantity' | 'price';
 
 /** One note: her words, and the details that are safe to use */
 export type Heard = {
   said: string;
   details: Partial<Details>;
-  /** Her answer to a question about money, in rupees for one kilo */
-  perKg?: number;
+  /** Her answer to a question about her costs or an offer: rupees for one lot, or minutes */
+  amount?: number;
   isSample?: boolean;
 };
 
 export const QUESTIONS: readonly Question[] = ['product', 'quantity', 'price'];
 
 /** The first detail that is still missing. Nothing means: all three are there. */
-export function nextQuestion({product, kgPerWeek, pricePerKg}: Partial<Details>): Question | undefined {
+export function nextQuestion({product, perWeek, price}: Partial<Details>): Question | undefined {
   if (!product) return 'product';
-  if (kgPerWeek === undefined) return 'quantity';
-  if (pricePerKg === undefined) return 'price';
+  if (perWeek === undefined) return 'quantity';
+  if (price === undefined) return 'price';
 }
 
 export const isComplete = (details: Partial<Details>): details is Details => nextQuestion(details) === undefined;
@@ -42,6 +61,8 @@ const KNOWN: [RegExp, Kind][] = [
   [/\b(masala|turmeric|spices?|(chill?i|coriander|cumin) powder)\b/, 'spices'],
   [/^(\w+ )?ghee$/, 'ghee'],
   [/\b(cakes?|biscuits?|cookies?|bread|rusk)\b/, 'bakery'],
+  [/\bmushrooms?\b/, 'mushrooms'],
+  [/\b(incense|agarbatt?i)\b/, 'incense'],
 ];
 
 /** The group of a food, which decides who can buy it */
@@ -111,8 +132,8 @@ export function shortAnswer(said: string, asked?: Question): Partial<Details> | 
   const numbers = words.filter(isNumber).map(Number);
   if (numbers.length !== 1 || !words.every((word) => isNumber(word) || ANSWER_WORDS[asked].has(word))) return;
   const [value] = numbers;
-  if (asked === 'quantity') return isIn(value, MAX_KG) ? {kgPerWeek: value} : undefined;
-  return isIn(value, MAX_RUPEES) ? {pricePerKg: value} : undefined;
+  if (asked === 'quantity') return isIn(value, MAX_KG) ? {perWeek: value} : undefined;
+  return isIn(value, MAX_RUPEES) ? {price: value} : undefined;
 }
 
 // A price for less than a kilo needs the word for that weight in the note
@@ -142,7 +163,7 @@ export function checkReading(reading: Reading, said: string): Partial<Details> {
   const isPerWeek = period === 'week' || period === 'not_said';
   if (quantity !== null && take(quantity) && isPerWeek && (unit === 'kg' || unit === 'g')) {
     const kg = unit === 'g' ? quantity / 1000 : quantity;
-    if (isIn(kg, MAX_KG)) details.kgPerWeek = kg;
+    if (isIn(kg, MAX_KG)) details.perWeek = kg;
   }
 
   const {price_rupees: rupees, price_for: priceFor} = reading;
@@ -150,7 +171,7 @@ export function checkReading(reading: Reading, said: string): Partial<Details> {
     const weight = WEIGHTS[priceFor];
     const perKg = Math.round(rupees * weight.perKg * 100) / 100;
     const isWeightSaid = !weight.words || wordsIn(weight.words).some((word) => words.has(word));
-    if (isWeightSaid && isIn(perKg, MAX_RUPEES)) details.pricePerKg = perKg;
+    if (isWeightSaid && isIn(perKg, MAX_RUPEES)) details.price = perKg;
   }
   return details;
 }

@@ -2,25 +2,36 @@
 
 # Bazaar Bridge
 
-**Speak once. Get a safe quote.** A home producer says in Hindi what she makes. Bazaar Bridge finds her a bulk buyer, checks that the price covers her costs, and writes the quote.
+**Is her price too low?** Savitri sells 100 clay cups for ₹200. Clay, fuel, carrying and her own time cost her ₹230, so she loses ₹30 each time, and nobody has told her. Bazaar Bridge listens to a home maker in Hindi, adds up her costs, tells her what price to ask for, finds a buyer and writes the quote.
 
 **[Open the live demo](https://bazaar-bridge-site.vercel.app)** in Chrome, with the sound on.
 
 Made by team Duthi for the GHCI 27 hackathon.
 
-| She says it, and the page reads it back | It says no to a bad price | AI writes the quote, with her numbers |
+| She says it, and the page reads it back | It tells her what she loses, and what to ask for | It writes the quote, with her numbers |
 | --- | --- | --- |
-| <img src="docs/read-back.png" width="240" alt="The page shows mango pickle, 20 kg a week, ₹180 per kg, and asks if that is correct"> | <img src="docs/loss-warning.png" width="240" alt="Her cost is ₹155 and her price ₹150. A red warning says that she would lose ₹5 on every kg, and a button offers ₹165"> | <img src="docs/quote.png" width="240" alt="A short English message to a college canteen, and the same message in Hindi below it"> |
+| <img src="docs/read-back.png" width="240" alt="The page shows clay cups, 600 a week, ₹200 for 100 cups, and asks if that is right"> | <img src="docs/loss-warning.png" width="240" alt="She gets ₹200 and spends ₹230: clay and fuel ₹110, her time ₹105, carrying ₹15. A red line says that she loses ₹30, and a button offers ₹260"> | <img src="docs/quote.png" width="240" alt="A short English message to the station tea stall, ₹260 per 100, and the same message in Hindi below it"> |
 
 ## The problem
 
-We built this for Meena, a home producer we invented. She sells by the kilo. She may not read, and she has a basic phone. A bulk order looks like good news, but she can't easily tell if the price covers her costs, and she can't write a quote in English.
+A woman who makes things at home often sets her price by what others ask. She counts the clay or the flour, but not the hours, the gas or the trip to the market. A bulk order looks like good news, but it can make a loss bigger. She may not read, and she can't write a quote in English.
 
-So she only has to speak and listen. Every line is read aloud in Hindi, the buttons are large, and she confirms her own numbers before they are used.
+So she only has to speak and listen. Every line is read aloud in Hindi, the buttons are large, and she confirms her own numbers before they are used. Each screen answers three things in rupees: what she earns or loses, why, and what to do.
 
 ## Try it
 
-**Online:** open the [live demo](https://bazaar-bridge-site.vercel.app) and tap "Try the demo". Speak or type a note from the table below. "See the sample" shows the whole story, also when the AI service can't be reached.
+**Online:** open the [live demo](https://bazaar-bridge-site.vercel.app). Pick one of the six makers and tap "Try it as Savitri", or tap "Use your own voice". The six makers work also when the AI service can't be reached.
+
+| Maker | Sells | What happens |
+| --- | --- | --- |
+| Savitri, Varanasi | 100 clay cups for ₹200 | She loses ₹30. The safe price is ₹260 |
+| Phulmani, Khunti | 100 sal leaf plates for ₹150 | She earns ₹25 |
+| Farida, Bagru | A block-print dupatta for ₹320 | She keeps only ₹20. The safe price is ₹335 |
+| Geeta, Ajmer | A marigold garland for ₹30 | She earns ₹5 |
+| Sunita, Nalanda | Oyster mushrooms for ₹160 per kg | She earns ₹36 |
+| Rehana, Gaya | Incense sticks for ₹120 per kg | She loses ₹18, and no buyer pays even her cost. The page says so, and writes no quote |
+
+All six are made up by us, with their costs and prices.
 
 **On your own computer:** you need [Node.js](https://nodejs.org) 22.18 or newer.
 
@@ -33,23 +44,23 @@ npm run dev
 
 Open the address that it prints, in Chrome, with the sound on.
 
-- **Without a key** you can see the sample story: tap "See the sample".
-- **With a key** your own voice note works. Copy `env.example` to `.env`, put a key from [Sarvam AI](https://dashboard.sarvam.ai) in it, and start the site again.
+- **Without a key** the six makers work.
+- **With a key** your own voice note works too. Copy `env.example` to `.env`, put a key from [Sarvam AI](https://dashboard.sarvam.ai) in it, and start the site again.
 
-Speak or type one of these. When the page asks for costs, answer 140 and then 15.
+Tap "Use your own voice" and speak or type one of these. When the page asks for costs, answer 120, then 40 minutes, then 10.
 
 | Say or type | What happens |
 | --- | --- |
-| Mango pickle, 20 kg a week, ₹180 per kg | The college canteen is the best buyer, and she earns ₹25 on every kg |
-| Mango pickle, 20 kg a week, ₹150 per kg | A warning: she would lose ₹5 on every kg. There is no quote, and ₹165 is offered as the safe price |
-| Mango pickle, 20 kg a week | It asks one question, the price. "180" is enough as an answer |
+| Papad, 20 kg a week, ₹200 per kg | The college canteen is the best buyer, and she earns ₹30 on every kg |
+| Papad, 20 kg a week, ₹160 per kg | She would lose ₹10 on every kg. There is no quote, and ₹190 is offered as the safe price |
+| Papad, 20 kg a week | It asks one question, the price. "200" is enough as an answer |
 
 A phone needs HTTPS for its microphone. The live demo has it. On the computer that runs the site, `localhost` works without it.
 
 ## What works, and what is sample data
 
-- **Real:** her voice note, the question about a missing detail, her costs, the loss warning, the quote, the answer to a buyer who offers less, and the Hindi voice. They work for other foods and prices too, not only for the examples here.
-- **Sample data:** the buyers and the other producers are made up, and the page always says "Sample data".
+- **Real:** her voice note, the question about a missing detail, her costs and her time, the loss warning, the quote, the answer to a buyer who offers less, and the Hindi voice. They work for other goods and prices too, not only for the examples here. Her own note has to be in kilos. Pieces, like cups or garlands, work only for the six makers.
+- **Sample data:** the six makers, the buyers and the other producers are made up, and the page always says "Sample data".
 - **Not built:** no quote is sent to anyone. There are no real buyers, payments, deliveries or WhatsApp messages.
 
 If the AI service can't be reached, the page says so and offers the sample, labelled as the sample. It never switches to it silently.
@@ -74,7 +85,7 @@ flowchart LR
     tts["<b>bulbul:v4-flash</b><br>text to speech"]
   end
   say <-- "her words" --> note
-  money <-- "food and buyer,<br>no numbers" --> quote
+  money <-- "product and buyer,<br>no numbers" --> quote
   hear <-- "one sentence" --> speak
   note <--> stt
   note <--> llm
@@ -92,7 +103,7 @@ The page uses React, TypeScript, Vite and the Astryx design system. The server p
 | --- | --- | --- | --- |
 | Sarvam AI `saaras:v4` | Turns Hindi or English speech into words | Her recording | The page shows what it heard, and she confirms the details |
 | Sarvam AI `sarvam-105b` | Picks out the product, the kilos, the price and her costs | Her words | Each number and the product name must really be in her words. If not, it is dropped and the page asks |
-| Sarvam AI `sarvam-105b` | Writes the quote in English and Hindi | The name of the food and the kind of buyer | No number of its own, and no claim she never made, such as "fresh" or "certified" |
+| Sarvam AI `sarvam-105b` | Writes the quote in English and Hindi | The name of the product and the kind of buyer | No number of its own, and no claim she never made, such as "fresh" or "certified" |
 | Sarvam AI `bulbul:v4-flash` | Reads every line aloud in Hindi | The sentence | `npm run check:voice` turns the sound back into words and compares the numbers |
 | The browser's speech recognition | Lets her say a button instead of tapping it | Her voice, after the first note | It can only do what a button on the screen does |
 
@@ -106,19 +117,20 @@ The page uses React, TypeScript, Vite and the Astryx design system. The server p
 
 These rules are plain code in `src/logic/`, and the tests cover them.
 
-- **Safe price:** her own cost for one kilo, making plus delivery, and at least ₹10 profit. Below it there is no quote.
+- **Her cost:** what goes in, her own time, and carrying, for one kilo, one piece or 100 small pieces. The page suggests ₹60 for an hour of her time, says that it is only a suggestion, and lets her change it.
+- **Safe price:** at least ₹10 of every ₹100 stays hers after all of that, rounded up to ₹5, or to ₹1 for a price under ₹100. Below it there is no quote.
 - **Buyers:** only those who want her product and pay her price. They are scored out of 100: 50 for how much of her week they take, 30 for how near they are, and 20 for how far above her price they can go.
-- **Counter-offer:** halfway between her price and the lowest she can take, rounded up to ₹5. It is never below her safe price.
-- **Shared order:** if an order is too big for her, her kilos come first and then those of other producers. If some kilos are missing, the page says how many.
+- **Counter-offer:** halfway between her price and the lowest she can take, rounded up in the same way. It is never below her safe price.
+- **Shared order:** if an order is too big for her, her part comes first and then those of other makers. If something is missing, the page says how much. She sees an order only if its price is safe for her.
 - **Batches:** "20 kilos for ₹2,800" is divided in code, not by the AI.
 
 ## Data
 
 | Data | Where it comes from |
 | --- | --- |
-| Product, kilos, price, costs and the buyer's offer | What she says or types. It stays in the page and is gone when the page closes |
-| Six buyers, two other producers and one shared order | Made up by us, in `src/data/story.ts` |
-| Costs in the sample story | Made up by us, and labelled on the screen |
+| Product, kilos, price, costs, time and the buyer's offer | What she says or types. It stays in the page and is gone when the page closes |
+| Six makers, with their notes and costs | Made up by us, in `src/data/makers.ts`, and labelled on the screen |
+| 22 buyers and the shared orders | Made up by us, in `src/data/story.ts` |
 | Test notes | Written by us, in `scripts/check-notes.ts` |
 
 We used no outside dataset and trained no model.
@@ -136,6 +148,7 @@ We used no outside dataset and trained no model.
 - Her notes and answers go to Sarvam AI to be understood. So do the lines that are read aloud, with her product, price, costs and profit in them. The first screen says so before she speaks.
 - Our server doesn't store or log what she says or hears. Online, her words pass through Vercel's servers on the way to Sarvam AI.
 - [Sarvam AI's privacy policy](https://www.sarvam.ai/privacy-policy) says that it may train its models on what it receives, unless the owner of the key opts out in the account settings.
+- The letters (fonts) come from Google Fonts, so Google sees the address of each visitor's computer.
 - When she says a button's name, the browser turns it into words. In Chrome that happens on the device if Hindi is downloaded. Otherwise it happens on the servers of the browser's maker.
 
 **Responsible AI**
@@ -146,16 +159,22 @@ We used no outside dataset and trained no model.
 
 ## Test results
 
-Run on January 1, 2027, with Sarvam AI's live service.
+**This version**, run on January 2, 2027, with stand-in answers instead of the live service:
 
 | Test | Result |
 | --- | --- |
-| Unit tests: notes, costs, prices, screens, server and voice (`npm test`) | 98 of 98 pass |
+| Unit tests: notes, costs, time, prices, screens, server and voice (`npm test`) | 113 of 113 pass |
+| All six makers in Chrome, from the first screen to the last, at 360 × 740 and 1280 × 720 pixels | 12 of 12 pass |
+| A typed note with her own costs, a failing AI service, keyboard only, and reduced motion, in Chrome | 4 of 4 pass |
+
+**The version before**, run on January 1, 2027, with Sarvam AI's live service. Since then the instructions for writing a quote have changed, and the page says new lines. These tests have to run again when the account has credit.
+
+| Test | Result |
+| --- | --- |
 | Typed notes and answers about money, understood right (`npm run check:notes`) | 37 of 37 |
 | Quotes that follow our rules, for each sample buyer and food (`npm run check:quotes`) | 32 of 32 |
 | Spoken sentences in which every number is right (`npm run check:voice`) | 45 of 45 |
-| Scripted runs in Chrome at phone size, before the new design: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
-| The whole sample story in Chrome in the new design, at 10 screen sizes from 320 to 1920 pixels wide, with stand-in answers instead of the live service | 10 of 10 pass |
+| Scripted runs in Chrome at phone size: spoken, typed, keyboard only, at a loss, without a key, without the AI service, without a microphone | 32 of 32 pass |
 | A 28-second note is understood in | About 2 seconds |
 | She hears an answer after | 0.5 to 1.4 seconds |
 
@@ -167,19 +186,21 @@ The spoken notes in these tests are computer-made Hindi voices, and the script f
 
 - The check for claims in a quote uses lists of words, so it can miss an unusual claim. It also can't tell if the Hindi and the English mean exactly the same.
 - She hears only Hindi, and the buyer reads only English.
-- Every quote is signed "Meena".
+- A quote from your own note has no name under it.
+- Her own note has to be in kilos.
 - Online, the limit on requests is for each visitor. There is no limit for all visitors together, so the Sarvam AI account should hold only a small balance.
 
 ## Cost and next steps
 
-**One whole story costs about ₹2** at Sarvam AI's listed prices on January 1, 2027, before tax. Nearly all of it is the voice that reads about 950 letters aloud. Finding buyers and working out the money cost nothing, because they are plain code.
+**One whole story costs about ₹2** at Sarvam AI's listed prices on January 1, 2027, before tax. Nearly all of it is the voice that reads about 1,000 letters aloud. Finding buyers and working out the money cost nothing, because they are plain code.
 
 To use this for real, we would add these, in this order. None of them is built yet.
 
 1. Real buyers and producers who agree to take part, in one town first.
-2. Help with FSSAI registration and labels, in simple Hindi that a person has checked.
-3. A way to send the quote, for example on WhatsApp.
-4. More languages. The voice we use speaks ten Indian languages and English.
+2. Her own notes in pieces, not only in kilos.
+3. Help with FSSAI registration and labels for food, in simple Hindi that a person has checked.
+4. A way to send the quote, for example on WhatsApp.
+5. More languages. The voice we use speaks ten Indian languages and English.
 
 ## Put it online
 
@@ -187,10 +208,10 @@ The site runs on [Vercel](https://vercel.com), with the functions in `api/` and 
 
 1. In Vercel, add a new project from this repository. Keep the build settings that it finds.
 2. In the project's environment variables, add `SARVAM_API_KEY` and mark it as sensitive.
-3. In the project's firewall, add a rate limit rule: path starts with `/api/`, 60 requests in 60 seconds for each IP address. A whole story needs about 40 requests over a few minutes.
+3. In the project's firewall, add a rate limit rule: path starts with `/api/`, 60 requests in 60 seconds for each IP address. A whole story needs about 35 requests over a few minutes.
 4. Deploy again, so that the functions get the key.
 
-Without the key, the link still shows the sample story.
+Without the key, the link still shows the six makers.
 
 The same routes also work as one [Netlify](https://www.netlify.com) function. `netlify.toml` and `netlify/functions/api.mts` are ready for that, with the rate limit in the code.
 
@@ -204,7 +225,7 @@ The same routes also work as one [Netlify](https://www.netlify.com) function. `n
 | --- | --- |
 | `src/logic/` | Checking her words, and everything about money |
 | `src/data/` | All texts in Hindi and English, and the sample data |
-| `src/landing/` | The moving parts of the landing page |
+| `src/pictures/` | The six goods, each in two sizes |
 | `src/services/` | Recording, and the calls from the page to our server |
 | `server/` | The three routes, and the calls to Sarvam AI |
 | `api/` | The same routes as Vercel functions |
@@ -220,9 +241,9 @@ Speech to text, the language model and the Hindi voice are services of Sarvam AI
 | React and React DOM | MIT |
 | Astryx by Meta: core, neutral theme and command line tool | MIT |
 | StyleX | MIT |
-| Anek Latin and Anek Devanagari, as our own small files in `src/fonts/` | SIL Open Font License 1.1 |
+| Host Grotesk and Poppins, from Google Fonts | SIL Open Font License 1.1 |
 | Vite, TypeScript, Oxlint | MIT, Apache 2.0, MIT |
 
-The pictures in `src/pictures/` were made with an AI image model. They show no real person, product or place.
+The pictures in `src/pictures/` are 3D models that we made with code, in three.js. They show no real product.
 
 The motion curves follow Emil Kowalski's design skill (MIT). The site was built with the help of an AI coding assistant.

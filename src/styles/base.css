@@ -1,57 +1,27 @@
-/* Fonts, brand colours and the two page grounds.
-   The Hindi file has one weight, so a phone loads 76 KB and not 200. */
-@font-face {
-  font-family: Anek;
-  src: url('../fonts/anek-latin.woff2') format('woff2');
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026, U+2212;
-}
-
-@font-face {
-  font-family: Anek;
-  src: url('../fonts/anek-rupee.woff2') format('woff2');
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-  unicode-range: U+20B9;
-}
-
-/* If this one is late, her phone's own Hindi font stays, so the words never jump while she reads */
-@font-face {
-  font-family: Anek;
-  src: url('../fonts/anek-devanagari.woff2') format('woff2');
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: fallback;
-  unicode-range: U+0900-097F, U+200C-200D, U+25CC;
-}
-
+/* Brand colours, the Hindi font, and the parts that both pages use.
+   Host Grotesk and Poppins come from Google Fonts, in index.html. */
 :root {
-  /* Raw mango and mango leaf, from the sample product */
-  --bb-leaf: #c6dd7e;
-  --bb-deep: #0e3b22;
-  --bb-green: #1e6b3c;
-  --bb-milk: #f7f9f7;
+  --bb-ink: #111111;
   --bb-white: #ffffff;
-  --bb-ink: #17231c;
-  --bb-soft: #4c5c52;
-  --bb-loss: #a3231b;
+  --bb-soft: #555555;
+  --bb-line: #e4e4e4;
+  --bb-loss: #a00822;
+  /* The maker's own colour, set in src/ground.ts */
+  --bb-ground: #8fbcff;
+  --bb-hindi: 'Poppins', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif;
+  --bb-latin: 'Host Grotesk', system-ui, sans-serif;
 }
 
 html {
-  background: var(--bb-deep);
-  scroll-behavior: smooth;
+  background: var(--bb-ground);
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
-}
-
-html:has(.bb-page) {
-  background: var(--bb-leaf);
 }
 
 body {
   background: none;
+  color: var(--bb-ink);
+  font-family: var(--bb-latin);
   overflow-anchor: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -60,97 +30,285 @@ body {
   display: none !important;
 }
 
-/* The Hindi letters have one weight. The numbers between them get the same one. */
 [lang='hi'] {
+  font-family: var(--bb-hindi);
+  font-weight: 500;
+}
+
+[lang='hi']:is(.bb-strong, .bb-action, h1 *) {
   font-weight: 600;
 }
 
-/* Only for screen readers */
-.bb-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+[lang='hi'] [lang='en'] {
+  font-family: var(--bb-latin);
+  font-weight: 500;
 }
 
 :focus-visible {
-  outline: 3px solid var(--bb-focus, var(--bb-deep));
-  outline-offset: 4px;
+  outline: 3px solid var(--bb-ink);
+  outline-offset: 3px;
 }
 
-/* Dark ground: the same Astryx parts, with light words and a light button */
-.bb-dark {
-  --bb-focus: var(--bb-white);
-  --color-text-primary: var(--bb-milk);
-  --color-text-secondary: var(--bb-milk);
-  --color-text-accent: var(--bb-leaf);
-  --color-accent: var(--bb-leaf);
-  --color-on-accent: var(--bb-deep);
-  color: var(--bb-milk);
-  background: var(--bb-deep);
-}
-
-/* White paper and cards on a dark or a green ground */
-.bb-light {
-  --bb-focus: var(--bb-deep);
-  --color-text-primary: var(--bb-ink);
-  --color-text-secondary: var(--bb-soft);
-  --color-text-accent: var(--bb-deep);
-  --color-accent: var(--bb-deep);
-  --color-on-accent: var(--bb-white);
-  color: var(--bb-ink);
+/* White paper on the bright ground */
+.bb-panel {
+  border-radius: 26px;
   background: var(--bb-white);
 }
 
-/* The quote, on paper */
+.bb-padded {
+  padding: 16px 20px;
+}
+
+.bb-lines {
+  display: grid;
+  gap: 14px;
+}
+
+.bb-tag {
+  padding: 3px 11px;
+  border: 1.5px solid currentcolor;
+  border-radius: 99px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ---------- What she gets and what she spends ---------- */
+.bb-money {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.bb-money :is(dt, dd) {
+  margin: 0;
+}
+
+.bb-money-row,
+.bb-money-part {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.bb-money-row {
+  font-weight: 600;
+}
+
+.bb-money-row:not(:first-child) {
+  margin-block-start: 12px;
+}
+
+.bb-money-part dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-money-end {
+  margin-block-start: 10px;
+  padding-block-start: 12px;
+  border-block-start: 2px solid var(--bb-ink);
+}
+
+.bb-money-end dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-money-end[data-loss] {
+  --color-text-primary: var(--bb-loss);
+  --color-text-secondary: var(--bb-loss);
+  color: var(--bb-loss);
+}
+
+.bb-money dd {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-money-row dd {
+  font-size: 1.6em;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+/* Both bars have the same length, so the piece at the end is what she loses or earns */
+.bb-bar-line {
+  display: flex;
+  gap: 2px;
+  block-size: 26px;
+  margin-block-end: 4px;
+  overflow: clip;
+  border-radius: 8px;
+}
+
+.bb-bar-line i {
+  flex-basis: 0;
+  min-inline-size: 3px;
+}
+
+:is(.bb-money-part, .bb-money-end) i {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 5px;
+}
+
+[data-part='gets'] {
+  background: var(--bb-ground);
+  box-shadow: inset 0 0 0 2px var(--bb-ink);
+}
+
+[data-part='make'] {
+  background: var(--bb-ink);
+}
+
+[data-part='time'] {
+  background: repeating-linear-gradient(-45deg, var(--bb-ink) 0 2px, #cdcdcd 2px 6px);
+}
+
+[data-part='deliver'] {
+  background: #9a9a9a;
+}
+
+[data-part='loss'] {
+  background: var(--bb-loss);
+}
+
+/* ---------- The price ruler ---------- */
+.bb-ruler-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.bb-ruler strong {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-ruler input {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 44px;
+  margin: 0;
+  border-radius: 10px;
+  background: repeating-linear-gradient(90deg, var(--bb-ink) 0 1.5px, transparent 1.5px 10px) 50% 50% / calc(100% - 26px) 14px no-repeat;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.bb-ruler input:active {
+  cursor: grabbing;
+}
+
+.bb-ruler input::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 26px;
+  block-size: 40px;
+  border: 9.5px solid var(--bb-ink);
+  border-radius: 9px;
+  background: var(--bb-white);
+  box-shadow: 0 0 0 4px var(--bb-white);
+  transition: transform var(--bb-press) var(--bb-ease-out);
+}
+
+.bb-ruler input::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 26px;
+  block-size: 40px;
+  border: 9.5px solid var(--bb-ink);
+  border-radius: 9px;
+  background: var(--bb-white);
+  box-shadow: 0 0 0 4px var(--bb-white);
+}
+
+.bb-ruler input:hover::-webkit-slider-thumb {
+  transform: scaleY(1.08);
+}
+
+.bb-ruler input:active::-webkit-slider-thumb {
+  transform: scale(1.06, 0.96);
+}
+
+/* The mark under the lowest safe price. Near an end its words stay inside. */
+.bb-ruler-mark {
+  display: flex;
+  margin-inline: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.bb-ruler-mark::before {
+  content: '';
+  flex: 0 1 calc(var(--at) * 100%);
+}
+
+.bb-ruler-mark > span {
+  flex: none;
+  position: relative;
+  inline-size: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* ---------- The quote, on paper ---------- */
 .bb-paper {
-  padding: 20px;
-  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 26px 24px;
+  border-radius: 6px;
   background: var(--bb-white);
-  box-shadow:
-    0 1px 0 rgb(14 59 34 / 0.12),
-    0 18px 40px -18px rgb(14 59 34 / 0.35);
+  box-shadow: 0 16px 36px -16px rgb(0 0 0 / 0.45);
   font-size: 20px;
   line-height: 1.45;
 }
 
-.bb-paper p {
-  margin: 0;
-  color: inherit;
+.bb-paper h2 {
+  font-size: 1.15em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-.bb-paper .bb-paper-title {
-  margin-block-end: 12px;
-  padding-block-end: 12px;
-  border-block-end: 2px solid var(--bb-deep);
-  font-size: 1.15em;
-  font-weight: 700;
-  line-height: 1.2;
+.bb-paper p {
+  margin: 0;
 }
 
 .bb-paper .bb-paper-price {
-  margin-block-start: 6px;
-  color: var(--bb-deep);
-  font-size: 1.95em;
-  font-weight: 750;
-  font-stretch: 84%;
+  font-size: 2em;
+  font-weight: 600;
   line-height: 1.1;
+  letter-spacing: -0.04em;
 }
 
 .bb-paper .bb-paper-from {
-  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1.5px dashed #bbb;
   color: var(--bb-soft);
 }
 
-/* Buttons: round, and long words wrap instead of being cut */
+/* ---------- Buttons ---------- */
+/* Round, and long words wrap instead of being cut */
 .astryx-button[data-size='lg'] {
   block-size: auto;
   min-block-size: 56px;
   padding: 6px 24px;
   border-radius: 999px;
+  font-size: 19px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: normal;
 }
 
@@ -159,18 +317,19 @@ body {
   overflow: visible;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .astryx-button[data-variant='primary']:not([aria-disabled='true']):hover {
-    background-color: var(--bb-green);
-  }
-
-  .bb-dark .astryx-button[data-variant='primary']:not([aria-disabled='true']):hover {
-    background-color: var(--bb-white);
-  }
+.astryx-button[data-variant='secondary'] {
+  background-color: var(--bb-white);
+  box-shadow: inset 0 0 0 2px var(--bb-ink);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+@media (hover: hover) and (pointer: fine) {
+  .astryx-button[data-variant='primary']:not([aria-disabled='true']):hover {
+    background-color: #3a3a3a;
+  }
+
+  .astryx-button[data-variant='secondary']:not([aria-disabled='true']):hover {
+    --color-text-primary: var(--bb-white);
+    background-color: var(--bb-ink);
+    color: var(--bb-white);
   }
 }

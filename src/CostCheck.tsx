@@ -1,69 +1,128 @@
-import {Icon} from '@astryxdesign/core/Icon';
-import {Text} from '@astryxdesign/core/Text';
+import {makerOf} from './data/makers';
 import {words, type Line} from './data/words';
-import type {Deal} from './logic/deal';
-import type {Costs, PriceCheck} from './logic/price';
+import type {FlowEvent, Moment} from './flow';
+import type {Counter, Deal} from './logic/deal';
+import {stepFor, timeCost, type Costs, type PriceCheck} from './logic/price';
+import {MoneyBars} from './MoneyBars';
+import {PriceRuler} from './PriceRuler';
+import {Stepper} from './Stepper';
 import {Ask, Note, Words} from './Words';
 
-const {title, make, deliver, total, price, result, perWeek, lowest, noSafeBuyer, sampleCosts, rupees} = words.cost;
+type Send = ((event: FlowEvent) => void) | undefined;
+type Props = {deal: Deal; moment: Moment; send: Send};
 
-function Row({line, amount, isStrong}: {line: Line; amount: number; isStrong?: boolean}) {
+/** What the money for making goes to. Only a sample maker has told us more than "materials". */
+const makingOf = ({note}: Moment): Line => makerOf(note)?.making ?? words.costs.names.make;
+
+/** What she earns or loses, in one sentence, and what to do about it. A loss is red, and the sum under it has a warning sign. */
+function Verdict({status, line, more}: {status: PriceCheck['status']; line: Line; more: Line}) {
   return (
-    <div className={isStrong ? 'bb-sum bb-strong' : 'bb-sum'}>
-      <dt><Words line={line} size={isStrong ? 'xl' : 'lg'} /></dt>
-      <dd><Text size={isStrong ? '3xl' : 'xl'} weight="bold" hasTabularNumbers>{rupees(amount)}</Text></dd>
+    <div className="bb-verdict" data-status={status}>
+      <Ask line={line} />
+      <Words line={more} size="xl" weight="semibold" />
     </div>
   );
 }
 
-/** What it means for her. A loss is red, with a warning sign and in words. */
-export function Result({status, line, more}: {status: PriceCheck['status']; line: Line; more?: Line}) {
+/** Both sides of the sum under each other, so that she sees why */
+function Money({price, costs, check, making}: {price: number; costs: Costs; check: PriceCheck; making: Line}) {
+  const {gets, spends, loses, keeps} = words.cost;
+  const {names} = words.costs;
+  const clock = words.clock(costs.minutes);
   return (
-    <div className="bb-result" data-status={status}>
-      {status === 'loss' && <Icon icon="warning" size="lg" />}
+    <div className="bb-panel bb-padded">
+      <MoneyBars
+        price={price}
+        costs={costs}
+        check={check}
+        labels={{
+          gets: <Words line={gets} weight="semibold" />,
+          spends: <Words line={spends} weight="semibold" />,
+          make: <Words line={making} />,
+          time: <Words line={{hi: `${names.time.hi}, ${clock.hi}`, en: `${names.time.en}, ${clock.en}`}} />,
+          deliver: <Words line={names.deliver} />,
+          loses: <Words line={loses} weight="semibold" />,
+          earns: <Words line={keeps} weight="semibold" />,
+        }}
+      />
+    </div>
+  );
+}
+
+/** Her costs, read back before anything is worked out from them. She can correct each number. */
+export function HerCosts({deal, moment, send}: Props) {
+  const {costs, check, details: {product, price}} = deal;
+  const {names, title, total, rate, timeIs, sample, suggested} = words.costs;
+  const set = (field: 'make' | 'minutes' | 'rate' | 'deliver') => send && ((value: number) => send({type: 'set', field, value}));
+  const money = stepFor(price);
+  const minutes = words.clock(costs.minutes).en.replace(' h', 'h').replace(' min', 'm');
+  return (
+    <>
+      <Ask line={title(product)} />
+      <div className="bb-panel">
+        <Stepper line={makingOf(moment)} shown={words.rupees(costs.make)} value={costs.make} step={money} onSet={set('make')} />
+        <Stepper line={timeIs(timeCost(costs))} shown={minutes} value={costs.minutes} step={costs.minutes >= 30 ? 15 : 1} onSet={set('minutes')} />
+        <Stepper line={rate} shown={words.rupees(costs.rate)} value={costs.rate} step={5} onSet={set('rate')} />
+        <Stepper line={names.deliver} shown={words.rupees(costs.deliver)} value={costs.deliver} step={money} onSet={set('deliver')} />
+        <div className="bb-stepper bb-total">
+          <Words line={total} size="lg" />
+          <strong>{words.rupees(check.cost)}</strong>
+        </div>
+      </div>
+      {costs.isSample ? <Note line={sample} /> : <Note line={suggested} />}
+    </>
+  );
+}
+
+/** What her price means. The sums are done in src/logic. */
+export function CostCheck({deal, moment, send}: Props) {
+  const {check, costs, details: {product, price}} = deal;
+  const {result, advice, tryPrice, safe} = words.cost;
+  const line = tryPrice(product);
+  return (
+    <div className="bb-sides">
+      <Verdict status={check.status} line={result(deal)} more={advice(deal)} />
+      <Money price={price} costs={costs} check={check} making={makingOf(moment)} />
+      {send && (
+        <div className="bb-panel bb-padded">
+          <PriceRuler
+            label={line.hi}
+            name={<Words line={line} />}
+            safe={(from) => safe(from).en}
+            price={price}
+            costs={costs}
+            onChange={(value) => send({type: 'set', field: 'price', value})}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The buyer's price with what it means for her, and the price to answer with */
+export function CounterOffer({deal, moment, counter, send}: Props & {counter: Counter}) {
+  const {costs, details: {product}} = deal;
+  const {asks, answer, means, price} = words.counter;
+  const {atAsked} = counter;
+  return (
+    <div className="bb-sides">
       <div>
-        <Words line={line} size="xl" weight="bold" />
-        {more && <Words line={more} />}
+        <Words line={asks(product, counter)} size="lg" weight="semibold" />
+        <Verdict status={atAsked.status} line={means(product, counter)} more={answer(counter)} />
       </div>
+      <Money price={counter.asks} costs={costs} check={atAsked} making={makingOf(moment)} />
+      {send && (
+        <div className="bb-panel bb-padded">
+          <PriceRuler
+            label={price.hi}
+            name={<Words line={price} />}
+            safe={(from) => words.cost.safe(from).en}
+            price={counter.asks}
+            costs={costs}
+            onChange={(value) => send({type: 'set', field: 'offered', value})}
+          />
+        </div>
+      )}
     </div>
-  );
-}
-
-/** Her two costs, read back before anything is worked out from them */
-export function HerCosts({costs}: {costs: Costs}) {
-  return (
-    <>
-      <Ask line={words.costs.title} size="title" />
-      <dl className="bb-rows bb-light">
-        <Row line={make} amount={costs.makePerKg} isStrong />
-        <Row line={deliver} amount={costs.deliverPerKg} isStrong />
-      </dl>
-      {costs.isSample && <Note line={sampleCosts} />}
-    </>
-  );
-}
-
-/** The sums are done in src/logic */
-export function CostCheck({deal}: {deal: Deal}) {
-  const {check, costs, details, most} = deal;
-  return (
-    <>
-      <Ask line={title} size="title" />
-      <div className="bb-rows bb-light">
-        <dl>
-          <Row line={make} amount={costs.makePerKg} />
-          <Row line={deliver} amount={costs.deliverPerKg} />
-          <Row line={total} amount={check.costPerKg} isStrong />
-          <Row line={price} amount={details.pricePerKg} isStrong />
-        </dl>
-        <Result
-          status={check.status}
-          line={result(check.profitPerKg)}
-          more={check.status === 'safe' ? perWeek(deal) : lowest(check)}
-        />
-      </div>
-      {check.status !== 'safe' && most < check.lowestSafe && <Words line={noSafeBuyer(check)} weight="semibold" />}
-      {costs.isSample && <Note line={sampleCosts} />}
-    </>
   );
 }

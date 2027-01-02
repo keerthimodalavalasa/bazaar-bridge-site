@@ -3,16 +3,12 @@
 :root {
   --bb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --bb-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --bb-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --bb-press: 140ms;
   --bb-hover: 200ms;
   --bb-enter: 240ms;
-  --bb-exit: 160ms;
-  --bb-page: 320ms;
 
-  /* Haldi yellow is for the microphone and nothing else */
-  --bb-mic: #f2b01e;
-  --bb-mic-ink: #17231c;
+  /* Yellow is for the microphone and nothing else */
+  --bb-mic: #ffd400;
   --bb-mic-size: 80px;
 }
 
@@ -30,52 +26,6 @@
   }
 }
 
-/* The bars wait while her note is understood */
-.bb-waits > span {
-  animation: bb-wait 900ms var(--bb-ease-in-out) infinite alternate;
-  animation-delay: calc(var(--i) * 70ms);
-}
-
-@keyframes bb-wait {
-  to {
-    transform: scaleY(0.5);
-  }
-}
-
-/* A ring around the microphone while the voice is on its way */
-.bb-mic[aria-busy='true']::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border: 4px solid var(--bb-mic-ink);
-  border-radius: 50%;
-  opacity: 0;
-  animation: bb-ring 900ms var(--bb-ease-out) infinite;
-}
-
-@keyframes bb-ring {
-  from {
-    opacity: 0.5;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.15);
-  }
-}
-
-/* From one page to the other. The microphone travels along. */
-::view-transition-group(*) {
-  animation-duration: var(--bb-page);
-  animation-timing-function: var(--bb-ease-in-out);
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: var(--bb-enter);
-  animation-timing-function: ease;
-}
-
 /* Three buyers arrive one after another. The gaps get shorter, so it feels natural. */
 .bb-buyers > :nth-child(2) {
   transition-delay: 60ms;
@@ -84,18 +34,49 @@
   transition-delay: 100ms;
 }
 
+/* A sample maker's words come one after another, about as fast as she speaks */
+.bb-said > span {
+  animation: bb-word var(--bb-enter) var(--bb-ease-out) both;
+  animation-delay: calc(var(--i) * 210ms + 250ms);
+}
+
+@keyframes bb-word {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The bars wait while something is understood, written or played */
+.bb-waits > span {
+  animation: bb-wait 900ms var(--bb-ease-in-out) infinite alternate;
+  animation-delay: calc(var(--i) * -130ms);
+}
+
+@keyframes bb-wait {
+  to {
+    transform: scaleY(0.7);
+  }
+}
+
+/* From one page to the other */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--bb-enter);
+  animation-timing-function: ease;
+}
+
 /* The microphone */
 .bb-mic {
-  position: relative;
   inline-size: var(--bb-mic-size);
   block-size: var(--bb-mic-size);
   border: 0;
   border-radius: 50%;
   background: var(--bb-mic);
-  color: var(--bb-mic-ink);
+  color: var(--bb-ink);
   display: grid;
   place-items: center;
   touch-action: manipulation;
+  cursor: pointer;
   transition:
     transform var(--bb-press) var(--bb-ease-out),
     box-shadow var(--bb-hover) ease;
@@ -106,26 +87,13 @@
   transform: scale(1.8);
 }
 
-button.bb-mic {
-  cursor: pointer;
-}
-
-button.bb-mic:active {
+.bb-mic:active {
   transform: scale(0.94);
 }
 
-.bb-mic:focus-visible {
-  outline: 3px solid var(--bb-focus, var(--bb-mic-ink));
-  outline-offset: 4px;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  button.bb-mic:hover {
-    box-shadow: 0 0 0 8px rgb(23 35 28 / 0.12);
-  }
-
-  .bb-dark button.bb-mic:hover {
-    box-shadow: 0 0 0 8px rgb(255 255 255 / 0.16);
+  .bb-mic:hover {
+    box-shadow: 0 0 0 7px rgb(255 212 0 / 0.35);
   }
 }
 
@@ -143,16 +111,16 @@ button.bb-mic:active {
     transition-delay: 0ms !important;
   }
   .bb-mic,
-  button.bb-mic:active {
+  .bb-mic:active {
     transition: none;
     transform: none;
   }
-  .bb-waits > span,
-  .bb-mic[aria-busy='true']::after {
+  .bb-said > span,
+  .bb-waits > span {
     animation: none;
   }
-  .bb-mic[aria-busy='true']::after {
-    opacity: 0.5;
+  .bb-ruler input::-webkit-slider-thumb {
+    transition: none;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
