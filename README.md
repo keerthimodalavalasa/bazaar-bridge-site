@@ -20,7 +20,7 @@ So she only has to speak and listen. Every line is read aloud in Hindi, the butt
 
 ## Try it
 
-**Online:** open the [live demo](https://bazaar-bridge-site.vercel.app) and tap "Try the demo". Speak or type a note from the table below. If the voice service isn't connected, the first screen says so, and "See the sample" shows the whole story.
+**Online:** open the [live demo](https://bazaar-bridge-site.vercel.app) and tap "Try the demo". Speak or type a note from the table below. "See the sample" shows the whole story, also when the AI service can't be reached.
 
 **On your own computer:** you need [Node.js](https://nodejs.org) 22.18 or newer.
 
