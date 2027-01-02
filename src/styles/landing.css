@@ -92,6 +92,12 @@
   gap: 14px;
 }
 
+.bb-sum .bb-hand {
+  margin-block: -6px 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
 .bb-sum .bb-ruler {
   padding-block-start: 12px;
   border-block-start: 1.5px solid var(--bb-line);
@@ -412,7 +418,8 @@
     align-self: end;
     inline-size: auto;
     max-inline-size: 100%;
-    block-size: min(41svh, 400px);
+    /* On a low screen it gets smaller, so that the whole sum still fits under it */
+    block-size: clamp(160px, calc(100svh - 474px), min(41svh, 400px));
     margin-block: -62px -50px;
   }
 

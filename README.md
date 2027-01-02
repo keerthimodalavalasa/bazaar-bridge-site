@@ -118,6 +118,7 @@ The page uses React, TypeScript, Vite and the Astryx design system. The server p
 These rules are plain code in `src/logic/`, and the tests cover them.
 
 - **Her cost:** what goes in, her own time, and carrying, for one kilo, one piece or 100 small pieces. The page suggests ₹60 for an hour of her time, says that it is only a suggestion, and lets her change it.
+- **Why it can be a loss with money in her hand:** the page also shows what is left without counting her time, and what that pays her for one hour. Savitri has ₹75 left from 100 cups, which is ₹43 an hour.
 - **Safe price:** at least ₹10 of every ₹100 stays hers after all of that, rounded up to ₹5, or to ₹1 for a price under ₹100. Below it there is no quote.
 - **Buyers:** only those who want her product and pay her price. They are scored out of 100: 50 for how much of her week they take, 30 for how near they are, and 20 for how far above her price they can go.
 - **Counter-offer:** halfway between her price and the lowest she can take, rounded up in the same way. It is never below her safe price.
@@ -163,7 +164,7 @@ We used no outside dataset and trained no model.
 
 | Test | Result |
 | --- | --- |
-| Unit tests: notes, costs, time, prices, screens, server and voice (`npm test`) | 113 of 113 pass |
+| Unit tests: notes, costs, time, prices, screens, server and voice (`npm test`) | 114 of 114 pass |
 | All six makers in Chrome, from the first screen to the last, at 360 × 740 and 1280 × 720 pixels | 12 of 12 pass |
 | A typed note with her own costs, a failing AI service, keyboard only, and reduced motion, in Chrome | 4 of 4 pass |
 

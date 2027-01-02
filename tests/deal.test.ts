@@ -5,7 +5,7 @@ import {makers} from '../src/data/makers.ts';
 import {buyers} from '../src/data/story.ts';
 import {findBuyers, findGroup, findSale, makeDeal, sampleOffer} from '../src/logic/deal.ts';
 import {GOODS, KINDS, unitOf, type Details, type Product} from '../src/logic/note.ts';
-import {checkPrice, counterOffer, rulerFor, timeCost, type Costs} from '../src/logic/price.ts';
+import {checkPrice, counterOffer, rulerFor, timeCost, withoutTime, type Costs} from '../src/logic/price.ts';
 
 /** ₹100 for what goes in, 40 minutes at ₹60 an hour and ₹10 to carry it: ₹150 in all */
 const costs: Costs = {make: 100, minutes: 40, rate: 60, deliver: 10};
@@ -31,6 +31,14 @@ test('the landing page: 100 cups for ₹200 lose ₹30, and ₹260 earns ₹30',
   assert.equal(loss.profitPerWeek, -180); // 600 cups are 6 hundreds
   const safe = dealOf('cups', 260);
   assert.deepEqual([safe.check.profit, safe.check.status, safe.profitPerWeek, safe.timePerWeek], [30, 'safe', 180, 630]);
+});
+
+test('without her time, the cup maker has ₹75 left, and that is ₹43 for an hour of work', () => {
+  const cups = makers[0].costs;
+  assert.deepEqual(withoutTime(200, cups), {left: 75, perHour: 43});
+  assert.deepEqual(withoutTime(260, cups), {left: 135, perHour: 77});
+  assert.deepEqual(withoutTime(125, cups), {left: 0, perHour: 0});
+  assert.equal(withoutTime(200, {...cups, minutes: 0}), undefined);
 });
 
 test('the six makers show every result: a loss, too little, and fine', () => {

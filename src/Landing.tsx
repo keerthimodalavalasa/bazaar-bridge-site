@@ -27,6 +27,7 @@ function Stall({maker}: {maker: Maker}) {
   const deal = makeDeal(findSale({...details, price}), maker.costs);
   const {check, costs} = deal;
   const isSafe = check.status === 'safe';
+  const handPay = landing.handPay(price, costs);
   // The price jumps, so the ruler gets new ends
   const [jumps, setJumps] = useState(0);
   const askForMore = () => {
@@ -57,6 +58,7 @@ function Stall({maker}: {maker: Maker}) {
             loses: landing.loses, earns: landing.keeps,
           }}
         />
+        {handPay && <p className="bb-hand">{handPay}</p>}
         <PriceRuler key={jumps} label={landing.price(details.product)} safe={landing.safe} price={price} costs={costs} onChange={setPrice} />
       </div>
       <div className="bb-what">

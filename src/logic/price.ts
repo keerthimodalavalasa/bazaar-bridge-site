@@ -52,6 +52,14 @@ export function checkPrice(price: number, costs: Costs): PriceCheck {
   return {time, cost, profit, lowestSafe, status: profit < 0 ? 'loss' : price < lowestSafe ? 'low' : 'safe'};
 }
 
+/** What is left if her time isn't counted, and what that pays her for one hour of work. It explains a loss that she can't see in her purse. */
+export function withoutTime(price: number, {make, minutes, deliver}: Costs): {left: number; perHour: number} | undefined {
+  if (minutes <= 0) return;
+  const left = paise(price - make - deliver);
+  const perHour = (left / minutes) * 60;
+  return {left, perHour: perHour >= 10 ? Math.round(perHour) : paise(perHour)};
+}
+
 export const times = (rupees: number, lots: number) => paise(rupees * lots);
 
 /** The lowest and highest price on the ruler, so that her price and the safe one are both on it */

@@ -25,7 +25,7 @@ function Verdict({status, line, more}: {status: PriceCheck['status']; line: Line
 }
 
 /** Both sides of the sum under each other, so that she sees why */
-function Money({price, costs, check, making}: {price: number; costs: Costs; check: PriceCheck; making: Line}) {
+function Money({price, costs, check, making, more}: {price: number; costs: Costs; check: PriceCheck; making: Line; more?: Line}) {
   const {gets, spends, loses, keeps} = words.cost;
   const {names} = words.costs;
   const clock = words.clock(costs.minutes);
@@ -45,6 +45,7 @@ function Money({price, costs, check, making}: {price: number; costs: Costs; chec
           earns: <Words line={keeps} weight="semibold" />,
         }}
       />
+      {more && <div className="bb-hand"><Words line={more} /></div>}
     </div>
   );
 }
@@ -77,12 +78,12 @@ export function HerCosts({deal, moment, send}: Props) {
 /** What her price means. The sums are done in src/logic. */
 export function CostCheck({deal, moment, send}: Props) {
   const {check, costs, details: {product, price}} = deal;
-  const {result, advice, tryPrice, safe} = words.cost;
+  const {result, advice, handPay, tryPrice, safe} = words.cost;
   const line = tryPrice(product);
   return (
     <div className="bb-sides">
       <Verdict status={check.status} line={result(deal)} more={advice(deal)} />
-      <Money price={price} costs={costs} check={check} making={makingOf(moment)} />
+      <Money price={price} costs={costs} check={check} making={makingOf(moment)} more={handPay(price, costs)} />
       {send && (
         <div className="bb-panel bb-padded">
           <PriceRuler

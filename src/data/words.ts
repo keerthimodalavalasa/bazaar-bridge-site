@@ -5,7 +5,7 @@ import type {AmountQuestion} from '../logic/amount.ts';
 import {findSale, makeDeal, type Counter, type Deal, type Group, type Match} from '../logic/deal.ts';
 import {unitOf, type Details, type Product, type Question} from '../logic/note.ts';
 import type {QuoteText} from '../logic/quote.ts';
-import {START_RATE, times, type Costs, type PriceCheck} from '../logic/price.ts';
+import {START_RATE, times, withoutTime, type Costs, type PriceCheck} from '../logic/price.ts';
 import type {Maker} from './makers.ts';
 import type {BuyerId} from './story.ts';
 
@@ -198,6 +198,14 @@ export const words = {
     keeps: 'She earns',
     herTime: ({minutes}: Costs) => `Her time, ${clock(minutes).en}`,
     carrying: 'Carrying',
+    /** Why it is a loss although she has money in her hand */
+    handPay: (price: number, costs: Costs) => {
+      const pay = withoutTime(price, costs);
+      if (!pay) return;
+      return pay.left > 0
+        ? `Without counting her time, ${rupees(pay.left)} is left: ${rupees(pay.perHour)} an hour for her work.`
+        : 'Even without counting her time, nothing is left.';
+    },
     price: (product: Product) => `Her price for ${lotOf(product).en}`,
     safe: (price: number) => `Safe from ${rupees(price)}`,
     ask: (price: number) => `Ask for ${rupees(price)}`,
@@ -370,6 +378,17 @@ export const words = {
     spends: {hi: 'आपका खर्च', en: 'You spend'},
     loses: {hi: 'नुकसान', en: 'You lose'},
     keeps: {hi: 'आपकी कमाई', en: 'You earn'},
+    /** Why it is a loss although she has money in her hand */
+    handPay: (price: number, costs: Costs): Line | undefined => {
+      const pay = withoutTime(price, costs);
+      if (!pay) return;
+      return pay.left > 0
+        ? {
+            hi: `समय का पैसा न जोड़ें, तो ${rupees(pay.left)} बचते हैं, यानी एक घंटे के काम के ${rupees(pay.perHour)}।`,
+            en: `Without counting your time, ${rupees(pay.left)} is left: ${rupees(pay.perHour)} an hour for your work.`,
+          }
+        : {hi: 'समय का पैसा न जोड़ें, तब भी कुछ नहीं बचता।', en: 'Even without counting your time, nothing is left.'};
+    },
     tryPrice: (product: Product): Line => ({hi: `आपका दाम, ${per(product)}`, en: `Your price for ${lotOf(product).en}`}),
     safe: (price: number): Line => ({hi: `${rupees(price)} से सुरक्षित`, en: `Safe from ${rupees(price)}`}),
     usePrice: (price: number): Line => ({hi: `${rupees(price)} माँगूँगी`, en: `I will ask for ${rupees(price)}`}),

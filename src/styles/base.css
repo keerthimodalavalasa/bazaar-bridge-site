@@ -136,6 +136,12 @@ body {
   letter-spacing: -0.035em;
 }
 
+/* What is left without her time. It explains the line above it. */
+.bb-hand {
+  margin-block-start: 10px;
+  text-wrap: pretty;
+}
+
 /* Both bars have the same length, so the piece at the end is what she loses or earns */
 .bb-bar-line {
   display: flex;

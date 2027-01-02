@@ -285,6 +285,7 @@ function linesOf(details: Details, costs: Costs, asks: number): (Line | object)[
   return [
     words.readback.say(details), words.readback.price(goods), words.costs.title(goods), words.costs.say(goods, costs, check),
     words.cost.say(deal), words.cost.result(deal), words.cost.advice(deal), words.cost.tryPrice(goods),
+    words.cost.handPay(details.price, costs) ?? {}, {en: words.landing.handPay(details.price, costs) ?? ''},
     words.quote.say(words.quote.message(deal, words.quote.standard(goods))), words.quote.forBuyer(deal, makers[0]),
     ...(['make', 'time', 'deliver', 'offer'] satisfies AmountQuestion[]).flatMap((asked) => [
       words.ask.say(asked, goods, false, costs), words.ask.say(asked, goods, true), words.ask.say(asked, goods),
@@ -330,6 +331,9 @@ test('the landing page tells each maker\'s sum in plain rupees', () => {
   };
   assert.deepEqual(at(200), ['Savitri sells 100 cups for ₹200.', 'She loses ₹30.', 'With 600 cups a week, she loses ₹180 every week.']);
   assert.deepEqual(at(260), ['Savitri sells 100 cups for ₹260.', 'She earns ₹30.', 'With 600 cups a week, she earns ₹180 every week, on top of pay for her hours.']);
+  assert.equal(words.landing.handPay(200, cups.costs), 'Without counting her time, ₹75 is left: ₹43 an hour for her work.');
+  assert.equal(words.landing.handPay(120, cups.costs), 'Even without counting her time, nothing is left.');
+  assert.match(words.cost.handPay(200, cups.costs)!.hi, /₹75 बचते हैं.*₹43/);
   assert.deepEqual(at(230)[1], 'She earns nothing.');
   assert.deepEqual(at(245)[1], 'She keeps only ₹15.');
   assert.deepEqual(makers.map((maker) => words.landing.voices.result(maker)), [
