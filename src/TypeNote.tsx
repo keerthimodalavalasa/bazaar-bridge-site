@@ -22,7 +22,7 @@ export function TypeNote({isHidden, isNumber, example, hasAutoFocus, onSend}: Pr
   const submit = () => text.trim() && onSend(text.trim());
 
   return (
-    <div className="bb-type bb-light" hidden={isHidden}>
+    <div className="bb-type" hidden={isHidden}>
       <TextInput
         label={open.hi}
         description={example}

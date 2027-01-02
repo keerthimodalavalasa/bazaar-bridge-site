@@ -6,7 +6,14 @@ import type {QuoteText} from '../logic/quote';
 
 const LIMIT_MS = 8000;
 
-export async function writeQuote(product: Product, buyer: BuyerId, signal: AbortSignal): Promise<QuoteText> {
+/** The words hold no number, so they still fit when she changes her price. They are gone when the page closes. */
+const written = new Map<string, QuoteText>();
+
+export async function writeQuote({hi, en, kind}: Product, buyer: BuyerId, signal: AbortSignal): Promise<QuoteText> {
+  const product = {hi, en, kind};
+  const name = `${en}, ${buyer}`;
+  const known = written.get(name);
+  if (known) return known;
   try {
     const answer = await fetch('/api/quote', {
       method: 'POST',
@@ -15,7 +22,9 @@ export async function writeQuote(product: Product, buyer: BuyerId, signal: Abort
       signal: AbortSignal.any([signal, AbortSignal.timeout(LIMIT_MS)]),
     });
     const {text} = (await answer.json()) as {text?: QuoteText | null};
-    return answer.ok && text ? text : words.quote.standard(product);
+    if (!answer.ok || !text) return words.quote.standard(product);
+    written.set(name, text);
+    return text;
   } catch {
     return words.quote.standard(product);
   }

@@ -1,69 +1,121 @@
 // What each step looks like: what it says, and the buttons under it. One step fills the page.
-import {words} from './data/words';
 import {Buyers} from './Buyers';
-import {CostCheck, HerCosts} from './CostCheck';
-import {AcceptedOffer, CounterOffer} from './CounterOffer';
-import type {BuyerId} from './data/story';
-import {betterPrice, buyerPays, dealAt, saleAt, type FlowEvent, type Moment} from './flow';
+import {CostCheck, CounterOffer, HerCosts} from './CostCheck';
+import {makerOf, type Maker} from './data/makers';
+import {words} from './data/words';
+import {endOf} from './ending';
+import {betterPrice, dealAt, saleAt, type FlowEvent, type Moment} from './flow';
 import {GroupOrder} from './GroupOrder';
 import {sampleOffer} from './logic/deal';
-import {nextQuestion} from './logic/note';
-import jar from './pictures/jar-low.webp';
-import {ProductCard} from './ProductCard';
+import {nextQuestion, unitOf, type Details} from './logic/note';
+import {stepFor} from './logic/price';
+import {ownPicture, pictures} from './pictures';
 import {QuotePaper} from './QuotePaper';
+import {SampleNote} from './SampleNote';
+import {SoundBars} from './SoundBars';
+import {Stepper} from './Stepper';
 import {Action, Ask, Note, Words} from './Words';
 
+type Send = (event: FlowEvent) => void;
 type ViewProps = {
   moment: Moment;
   /** The step before this one */
   before?: Moment;
+  /** The maker this page was opened for */
+  maker?: Maker;
   /** Missing while the microphone takes a new note */
-  onChoose?: (buyer: BuyerId) => void;
+  send?: Send;
 };
 
-/** One question about money. After an answer that wasn't clear it comes again, with an example. */
-function AskMoney({asked, costs, isUnclear, said}: Moment) {
-  if (!asked) return null;
-  const {question, hint, example} = words.ask[asked];
+const pictureOf = (maker?: Maker) => (maker ? pictures[maker.id] : ownPicture);
+const Big = ({maker, isSmall}: {maker?: Maker; isSmall?: boolean}) => (
+  <img className={isSmall ? 'bb-big bb-big-end' : 'bb-big'} src={pictureOf(maker).big} width="880" height="880" alt="" />
+);
+
+/** One question about her costs or an offer. After an answer that wasn't clear it comes again, with an example. */
+function AskAmount({asked, costs, isUnclear, said, note}: Moment) {
+  const product = note?.details.product;
+  if (!asked || !product) return null;
+  const {hint, example} = words.ask.asks[asked];
   return (
     <>
       {isUnclear && <Words line={words.ask.notClear} size="lg" />}
-      {!isUnclear && asked === 'deliver' && costs?.makePerKg !== undefined && (
-        <div className="bb-card bb-light"><Words line={words.ask.made(costs.makePerKg)} size="lg" weight="bold" /></div>
+      {(costs?.make !== undefined || costs?.minutes !== undefined) && asked !== 'offer' && (
+        <div className="bb-panel bb-padded bb-lines">
+          {costs.make !== undefined && <Words line={words.ask.made(costs.make)} size="lg" weight="semibold" />}
+          {costs.minutes !== undefined && <Words line={words.ask.took(costs.minutes)} size="lg" weight="semibold" />}
+        </div>
       )}
-      <Ask line={question} />
+      <Ask line={words.ask.question(asked, product)} />
       <Words line={isUnclear ? example : hint} size="lg" />
       {said && <Note line={words.listening.heard(said)} />}
     </>
   );
 }
 
-export function MomentView({moment, before, onChoose}: ViewProps) {
+/** How much one tap changes the amount for a week: 1 kilo, or 50 of 600 cups */
+const weekStep = ({product, perWeek}: Details) => (unitOf(product).lot === 100 ? 50 : perWeek >= 100 ? 10 : 1);
+
+function ReadBack({moment, send}: {moment: Moment; send?: Send}) {
   const {note} = moment;
   const sale = saleAt(moment);
+  if (!note || !sale) return null;
+  const {product, perWeek, price} = sale.details;
+  const {title, inAWeek, price: priceFor, amount, sample} = words.readback;
+  const set = (field: 'perWeek' | 'price') => send && ((value: number) => send({type: 'set', field, value}));
+  return (
+    <>
+      <Ask line={title} />
+      <div className="bb-panel">
+        <div className="bb-stepper">
+          <Words line={product} size="2xl" weight="semibold" />
+          <img src={pictureOf(makerOf(note)).small} width="84" height="84" alt="" />
+        </div>
+        <Stepper line={inAWeek} shown={amount(product, perWeek).hi.split(' ')[0]} value={perWeek} step={weekStep(sale.details)} onSet={set('perWeek')} />
+        <Stepper line={priceFor(product)} shown={words.rupees(price)} value={price} step={stepFor(price)} onSet={set('price')} />
+      </div>
+      <Note line={note.isSample ? sample : words.listening.heard(note.said)} />
+    </>
+  );
+}
+
+/** The end of a story, and what she gets out of it */
+function Done({moment, before, maker}: ViewProps) {
+  const {line, deal} = endOf(moment, before);
+  const {earns, time, notSent} = words.done;
+  return (
+    <>
+      <Big maker={maker} isSmall />
+      <Ask line={line} />
+      {deal && (
+        <div>
+          <Words line={earns(deal)} size="2xl" weight="bold" />
+          <Words line={time(deal)} size="lg" />
+        </div>
+      )}
+      <Note line={notSent} />
+    </>
+  );
+}
+
+export function MomentView({moment, before, maker, send}: ViewProps) {
+  const {note} = moment;
   const deal = dealAt(moment);
+  const sample = makerOf(note);
   switch (moment.step) {
     case 'start':
-      return <Ask line={words.start.show} size="short" />;
-
-    case 'readback':
-      if (!note || !sale) return null;
       return (
         <>
-          <div>
-            {/* Only a pickle gets the picture of a pickle jar */}
-            {sale.details.product.kind.endsWith('pickle') && (
-              <img className="bb-jar-behind" src={jar} width="380" height="451" alt="" />
-            )}
-            <div className="bb-rows bb-light">
-              <div className="bb-sum"><Words line={sale.details.product} size="2xl" weight="semibold" /></div>
-              <div className="bb-sum"><Words line={words.readback.quantity(sale.details.kgPerWeek)} size="2xl" weight="semibold" /></div>
-              <div className="bb-sum"><Words line={words.readback.price(sale.details.pricePerKg)} size="2xl" weight="bold" /></div>
-            </div>
-          </div>
-          <Note line={note.isSample ? words.readback.sample : words.listening.heard(note.said)} />
+          <Big maker={maker} />
+          <Ask line={words.start.show} />
         </>
       );
+
+    case 'sample':
+      return sample && <SampleNote maker={sample} onEnd={() => send?.({type: 'confirm'})} />;
+
+    case 'readback':
+      return <ReadBack moment={moment} send={send} />;
 
     case 'unclear':
       return (
@@ -73,59 +125,42 @@ export function MomentView({moment, before, onChoose}: ViewProps) {
         </>
       );
 
-    case 'card':
-      if (!sale) return null;
-      return (
-        <>
-          <Ask line={words.card.say} size="title" />
-          <ProductCard {...sale.details} />
-        </>
-      );
-
-    case 'buyers':
-      if (!sale) return null;
-      if (sale.matches.length === 0) return <Ask line={words.buyers.none(sale, deal?.check)} />;
-      return (
-        <>
-          <Ask line={words.buyers.show(sale.matches.length)} size="title" />
-          <Buyers matches={sale.matches} onChoose={onChoose} />
-        </>
-      );
-
     case 'ask':
-      return <AskMoney {...moment} />;
+      return <AskAmount {...moment} />;
 
     case 'costs':
+      return deal && <HerCosts deal={deal} moment={moment} send={send} />;
+
+    case 'cost':
+      return deal && <CostCheck deal={deal} moment={moment} send={send} />;
+
+    case 'buyers':
       if (!deal) return null;
       return (
         <>
-          <HerCosts costs={deal.costs} />
-          {moment.said && <Note line={words.listening.heard(moment.said)} />}
+          <Ask line={words.buyers.show(deal.matches.length)} />
+          <Buyers deal={deal} onChoose={send && ((buyer) => send({type: 'choose', buyer}))} />
         </>
       );
-
-    case 'cost':
-      return deal && <CostCheck deal={deal} />;
 
     case 'quote':
-      return deal && moment.quoteText && <QuotePaper deal={deal} text={moment.quoteText} />;
-
-    case 'done': {
-      const accepted = before?.isAccepted ? dealAt(before)?.counter : undefined;
-      if (!accepted) return <Ask line={words.done.show} />;
+      if (!deal) return null;
+      if (moment.quoteText) return <QuotePaper deal={deal} text={moment.quoteText} maker={sample} />;
       return (
         <>
-          <AcceptedOffer counter={accepted} />
-          <Words line={words.done.show} size="lg" />
+          <Ask line={words.quote.writing} />
+          <SoundBars recording={null} count={9} />
         </>
       );
-    }
+
+    case 'done':
+      return <Done moment={moment} before={before} maker={sample} />;
 
     case 'group':
-      return deal?.group && <GroupOrder group={deal.group} />;
+      return deal?.group && <GroupOrder group={deal.group} product={deal.details.product} />;
 
     case 'counter':
-      return deal?.counter && <CounterOffer counter={deal.counter} check={deal.check} />;
+      return deal?.counter && <CounterOffer deal={deal} moment={moment} counter={deal.counter} send={send} />;
 
     default:
       return null;
@@ -136,50 +171,42 @@ type ButtonProps = {
   moment: Moment;
   /** What the main button does now */
   main?: FlowEvent;
-  send: (event: FlowEvent) => void;
+  send: Send;
   onSpeak: () => void;
-  onOpenQuote: () => void;
-  /** The AI is writing the quote */
-  isWriting: boolean;
+  /** Opens the landing page from its top */
+  onMakers: () => void;
 };
 
 /** The buttons of one step, the main one first */
-export function MomentButtons({moment, main, send, onSpeak, onOpenQuote, isWriting}: ButtonProps) {
+export function MomentButtons({moment, main, send, onSpeak, onMakers}: ButtonProps) {
   const deal = dealAt(moment);
-  const newPrice = betterPrice(moment);
-  const again = <Action line={words.readback.again} onClick={onSpeak} />;
+  const otherMaker = <Action line={words.done.another} href="#" onClick={onMakers} />;
   switch (moment.step) {
+    case 'sample':
+      return <Action line={words.sample.goOn} variant="primary" onClick={() => send({type: 'confirm'})} />;
+
     case 'readback':
       return (
         <>
           <Action line={words.readback.yes} variant="primary" onClick={() => send({type: 'confirm'})} />
-          {again}
-        </>
-      );
-
-    case 'card':
-      return <Action line={words.card.find} variant="primary" onClick={() => send({type: 'showBuyers'})} />;
-
-    case 'buyers':
-      if (saleAt(moment)?.matches.length !== 0) return null;
-      return (
-        <>
-          {newPrice !== undefined && (
-            <Action line={words.cost.usePrice(newPrice)} variant="primary" onClick={() => send({type: 'usePrice'})} />
-          )}
-          {again}
+          {!moment.note?.isSample && <Action line={words.readback.again} onClick={onSpeak} />}
         </>
       );
 
     case 'ask': {
       if (moment.asked === 'deliver') {
-        return <Action line={words.ask.noCost} variant="primary" onClick={() => send({type: 'answer', perKg: 0})} />;
+        return <Action line={words.ask.noCost} variant="primary" onClick={() => send({type: 'answer', amount: 0})} />;
+      }
+      if (moment.asked === 'time') {
+        return [30, 60, 120].map((minutes) => (
+          <Action key={minutes} line={words.clock(minutes)} onClick={() => send({type: 'answer', amount: minutes})} />
+        ));
       }
       if (moment.asked !== 'offer') return null;
-      const sample = sampleOffer(moment.note?.details.pricePerKg ?? 0);
+      const sample = sampleOffer(moment.note?.details.price ?? 0);
       return (
         <>
-          <Action line={words.ask.sampleOffer(sample)} variant="primary" onClick={() => send({type: 'answer', perKg: sample})} />
+          <Action line={words.ask.sampleOffer(sample)} variant="primary" onClick={() => send({type: 'answer', amount: sample})} />
           <Action line={words.group.notNow} onClick={() => send({type: 'notNow'})} />
         </>
       );
@@ -188,49 +215,47 @@ export function MomentButtons({moment, main, send, onSpeak, onOpenQuote, isWriti
     case 'costs':
       return (
         <>
-          <Action line={words.readback.yes} variant="primary" onClick={() => send({type: 'confirm'})} />
-          <Action line={words.costs.change} onClick={() => send({type: 'changeCosts'})} />
+          <Action line={words.costs.next} variant="primary" onClick={() => send({type: 'confirm'})} />
+          {!moment.costs?.isSample && <Action line={words.costs.again} onClick={() => send({type: 'changeCosts'})} />}
         </>
       );
 
-    case 'cost':
+    case 'cost': {
+      const price = betterPrice(moment);
       return (
         <>
-          {newPrice !== undefined && (
-            <Action
-              line={buyerPays(moment, newPrice) ? words.cost.usePrice(newPrice) : words.cost.payers(newPrice)}
-              variant="primary"
-              onClick={() => send({type: 'usePrice'})}
-            />
+          {price !== undefined && (
+            <Action line={words.cost.usePrice(price)} variant="primary" onClick={() => send({type: 'usePrice'})} />
           )}
-          {deal?.check.status === 'safe' && (
-            <Action
-              line={isWriting ? words.quote.writing : words.cost.makeQuote}
-              variant="primary"
-              isLoading={isWriting}
-              onClick={onOpenQuote}
-            />
+          {main?.type === 'showBuyers' && (
+            <Action line={words.cost.findBuyers} variant="primary" onClick={() => send({type: 'showBuyers'})} />
           )}
           <Action line={words.costs.change} onClick={() => send({type: 'changeCosts'})} />
+          {main?.type === 'changeCosts' && otherMaker}
         </>
       );
+    }
+
+    case 'buyers':
+      return <Action line={words.buyers.changePrice} onClick={() => send({type: 'changePrice'})} />;
 
     case 'quote':
       return (
-        <>
-          <Action line={words.quote.send} variant="primary" onClick={() => send({type: 'send'})} />
-          <Action line={words.quote.change} onClick={onSpeak} />
-        </>
+        <Action line={words.quote.send} variant="primary" isDisabled={!moment.quoteText} onClick={() => send({type: 'send'})} />
       );
 
     case 'done':
-      if (!main) return null;
       return (
-        <Action
-          line={main.type === 'biggerOrder' ? words.done.bigger : words.done.lower}
-          variant="primary"
-          onClick={() => send(main)}
-        />
+        <>
+          {main && (
+            <Action
+              line={main.type === 'biggerOrder' ? words.done.bigger : words.done.lower}
+              variant="primary"
+              onClick={() => send(main)}
+            />
+          )}
+          {otherMaker}
+        </>
       );
 
     case 'group':
@@ -247,7 +272,6 @@ export function MomentButtons({moment, main, send, onSpeak, onOpenQuote, isWriti
         <>
           <Action line={words.counter.offer(deal.counter)} variant="primary" onClick={() => send({type: 'offer'})} />
           <Action line={words.counter.noThanks} onClick={() => send({type: 'noThanks'})} />
-          <Action line={words.counter.another} onClick={() => send({type: 'another'})} />
         </>
       );
 

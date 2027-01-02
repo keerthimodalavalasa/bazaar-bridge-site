@@ -1,11 +1,12 @@
-// Asks Sarvam AI for a quote for every buyer and every kind of food that they want, and prints the texts to read.
+// Asks Sarvam AI for a quote for every buyer and everything that they buy, and prints the texts to read.
 // It counts how many pass our checks. It uses the key and costs a little. Run it with: npm run check:quotes
 import {writeQuote} from '../server/quote.ts';
+import {makers} from '../src/data/makers.ts';
 import {buyers} from '../src/data/story.ts';
 import {words} from '../src/data/words.ts';
 import type {Kind, Product} from '../src/logic/note.ts';
 
-const foods: Record<Exclude<Kind, 'other'>, [en: string, hi: string]> = {
+const products: Partial<Record<Kind, [en: string, hi: string]>> = {
   mango_pickle: ['Mango pickle', 'आम का अचार'],
   lemon_pickle: ['Lemon pickle', 'नींबू का अचार'],
   other_pickle: ['Garlic pickle', 'लहसुन का अचार'],
@@ -16,12 +17,13 @@ const foods: Record<Exclude<Kind, 'other'>, [en: string, hi: string]> = {
   ghee: ['Cow ghee', 'गाय का घी'],
   bakery: ['Ragi biscuits', 'रागी के बिस्कुट'],
 };
+for (const {note: {details: {product}}} of makers) products[product!.kind] = [product!.en, product!.hi];
 
 const key = process.env.SARVAM_API_KEY;
 if (!key) throw new Error('Put SARVAM_API_KEY in .env first');
 
 const jobs = buyers.flatMap((buyer) =>
-  Object.entries(foods)
+  Object.entries(products)
     .filter(([kind]) => buyer.paysUpTo[kind as Kind] !== undefined)
     .map(([kind, [en, hi]]) => ({product: {en, hi, kind: kind as Kind} satisfies Product, buyer: words.buyers.name(buyer).en})),
 );

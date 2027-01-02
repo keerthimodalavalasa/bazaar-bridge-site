@@ -7,16 +7,16 @@ import type {Line} from './data/words';
 export function Words({line, size, weight}: {line: Line; size?: TextProps['size']; weight?: TextProps['weight']}) {
   return (
     <div>
-      <Text as="p" display="block" size={size} weight={weight}><span lang="hi">{line.hi}</span></Text>
+      <Text as="p" display="block" size={size} weight={weight}><span lang="hi" className={weight && 'bb-strong'}>{line.hi}</span></Text>
       <Text as="p" display="block" type="supporting">{line.en}</Text>
     </div>
   );
 }
 
 /** What the page asks or tells her at this step, as large as it fits */
-export function Ask({line, size = 'long'}: {line: Line; size?: 'short' | 'long' | 'title'}) {
+export function Ask({line}: {line: Line}) {
   return (
-    <div className={`bb-ask bb-ask-${size}`}>
+    <div className="bb-ask">
       <Heading level={1} textWrap="balance"><span lang="hi">{line.hi}</span></Heading>
       <Text as="p" display="block" type="supporting">{line.en}</Text>
     </div>

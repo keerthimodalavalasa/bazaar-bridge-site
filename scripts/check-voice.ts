@@ -3,9 +3,11 @@
 // To listen to them yourself, give it a folder for the sounds: npm run check:voice -- notes/voice
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {hear, say} from '../server/sarvam.ts';
+import {makers} from '../src/data/makers.ts';
 import {words} from '../src/data/words.ts';
-import {findSale, makeDeal} from '../src/logic/deal.ts';
+import {findSale, makeDeal, sampleOffer} from '../src/logic/deal.ts';
 import type {Details} from '../src/logic/note.ts';
+import {START_RATE} from '../src/logic/price.ts';
 import {sentencesOf} from '../src/logic/sentences.ts';
 
 const key = process.env.SARVAM_API_KEY;
@@ -13,27 +15,30 @@ if (!key) throw new Error('Put SARVAM_API_KEY in .env first');
 const folder = process.argv[2];
 if (folder) mkdirSync(folder, {recursive: true});
 
-const cases: [details: Details, make: number, deliver: number, offer: number][] = [
-  [{product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'}, kgPerWeek: 20, pricePerKg: 180}, 140, 15, 150],
-  [{product: {hi: 'नींबू का अचार', en: 'Lemon pickle', kind: 'lemon_pickle'}, kgPerWeek: 12.5, pricePerKg: 167.5}, 118, 7.5, 145],
-  [{product: {hi: 'गाय का घी', en: 'Cow ghee', kind: 'ghee'}, kgPerWeek: 5, pricePerKg: 799}, 1140.55, 0, 650],
-  [{product: {hi: 'बेसन के लड्डू', en: 'Besan laddu', kind: 'sweets'}, kgPerWeek: 48, pricePerKg: 349}, 219, 36, 299],
-  [{product: {hi: 'मूंग पापड़', en: 'Moong papad', kind: 'papad'}, kgPerWeek: 100, pricePerKg: 205}, 189, 9, 204],
+const cases: [details: Details, make: number, minutes: number, deliver: number, offer: number][] = [
+  [{product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'}, perWeek: 20, price: 180}, 100, 40, 15, 150],
+  [{product: {hi: 'नींबू का अचार', en: 'Lemon pickle', kind: 'lemon_pickle'}, perWeek: 12.5, price: 167.5}, 98, 25, 7.5, 145],
+  [{product: {hi: 'गाय का घी', en: 'Cow ghee', kind: 'ghee'}, perWeek: 5, price: 799}, 640.55, 75, 0, 650],
+  [{product: {hi: 'बेसन के लड्डू', en: 'Besan laddu', kind: 'sweets'}, perWeek: 48, price: 349}, 179, 50, 36, 299],
+  [{product: {hi: 'मूंग पापड़', en: 'Moong papad', kind: 'papad'}, perWeek: 100, price: 205}, 139, 50, 9, 204],
+  ...makers.map(({note, costs}): (typeof cases)[number] => [note.details as Details, costs.make, costs.minutes, costs.deliver, sampleOffer(note.details.price!)]),
 ];
 const numbersIn = (text: string) => (text.replace(/(\d),(?=\d)/g, '$1').match(/\d+(\.\d+)?/g) ?? []).map(Number);
 const lines = new Set<string>();
-for (const [details, makePerKg, deliverPerKg, offer] of cases) {
+for (const [details, make, minutes, deliver, offer] of cases) {
+  const {product} = details;
   const sale = findSale(details);
-  const deal = makeDeal({...sale, buyer: sale.matches[0]}, {makePerKg, deliverPerKg}, offer);
+  const deal = makeDeal({...sale, buyer: sale.matches[0]}, {make, minutes, rate: START_RATE, deliver}, offer);
   const all = [
     words.readback.say(details),
-    words.ask.say('deliver', false, {makePerKg}),
-    words.costs.say(deal.costs),
+    words.ask.say('time', product, false, {make}),
+    words.ask.say('deliver', product, false, {make, minutes}),
+    words.costs.say(product, deal.costs, deal.check),
     words.cost.say(deal),
     words.quote.say(words.quote.message(deal, words.quote.standard(details.product))),
     ...(sale.matches.length > 0 ? [words.buyers.say(sale.matches)] : []),
-    ...(deal.group ? [words.group.wants(deal.group), words.group.why(deal.group)] : []),
-    ...(deal.counter ? [words.counter.say(deal.counter)] : []),
+    ...(deal.group ? [words.group.wants(product, deal.group), words.group.why(product, deal.group), words.group.share(product, deal.group)] : []),
+    ...(deal.counter ? [words.counter.say(product, deal.counter)] : []),
   ];
   for (const {hi} of all) for (const sentence of sentencesOf(hi)) if (numbersIn(sentence).length > 0) lines.add(sentence);
 }

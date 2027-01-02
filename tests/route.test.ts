@@ -5,6 +5,9 @@ import type {AddressInfo} from 'node:net';
 import {readdirSync} from 'node:fs';
 import {test, type TestContext} from 'node:test';
 import netlifyFunction, {config} from '../netlify/functions/api.mts';
+import {makers} from '../src/data/makers.ts';
+import {buyers} from '../src/data/story.ts';
+import {words} from '../src/data/words.ts';
 import {noteRoute, quoteRoute, routesFor, speakRoute, type Route} from '../server/route.ts';
 import {forNode} from '../server/vite.ts';
 
@@ -45,7 +48,7 @@ test('a spoken note goes to speech, then to the chat model, with the key only in
   const text = await result.text();
   assert.deepEqual(JSON.parse(text), {
     said: 'आम का अचार 20 किलो ₹180 किलो',
-    details: {product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'}, kgPerWeek: 20, pricePerKg: 180},
+    details: {product: {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'}, perWeek: 20, price: 180},
   });
   assert.equal(text.includes(KEY), false);
   assert.deepEqual(calls.map(({url}) => url), ['https://api.sarvam.ai/speech-to-text', 'https://api.sarvam.ai/v2/chat/completions']);
@@ -56,7 +59,7 @@ test('a spoken note goes to speech, then to the chat model, with the key only in
 test('"180" after the price question needs no chat model', async (t) => {
   const {calls, post} = await start(t, KEY, () => json({transcript: '180।'}));
   const result = await post(new Blob(['sound']), 'audio/webm', '?asked=price');
-  assert.deepEqual(await result.json(), {said: '180।', details: {pricePerKg: 180}});
+  assert.deepEqual(await result.json(), {said: '180।', details: {price: 180}});
   assert.equal(calls.length, 1);
 });
 
@@ -65,12 +68,20 @@ test('a cost is read by the chat model only when the answer is not short, and a 
   let reply = amount(95);
   const {calls, post} = await start(t, KEY, () => json(reply));
   const ask = async (said: string) => (await post(said, 'text/plain', '?asked=make')).json();
-  assert.deepEqual(await ask('140 रुपये'), {said: '140 रुपये', details: {}, perKg: 140});
+  assert.deepEqual(await ask('140 रुपये'), {said: '140 रुपये', details: {}, amount: 140});
   assert.equal(calls.length, 0);
-  assert.deepEqual(await ask('आम और तेल मिलाकर 95 रुपये'), {said: 'आम और तेल मिलाकर 95 रुपये', details: {}, perKg: 95});
+  assert.deepEqual(await ask('आम और तेल मिलाकर 95 रुपये'), {said: 'आम और तेल मिलाकर 95 रुपये', details: {}, amount: 95});
   assert.match(String(calls[0].body), /make one kilo/);
   reply = amount(99);
   assert.deepEqual(await ask('आम और तेल मिलाकर 95 रुपये'), {said: 'आम और तेल मिलाकर 95 रुपये', details: {}});
+});
+
+test('her time is always read without the chat model, and an unclear time is asked again', async (t) => {
+  const {calls, post} = await start(t, KEY, () => json(answer));
+  const ask = async (said: string) => (await post(said, 'text/plain', '?asked=time')).json();
+  assert.deepEqual(await ask('डेढ़ घंटा लगता है'), {said: 'डेढ़ घंटा लगता है', details: {}, amount: 90});
+  assert.deepEqual(await ask('बहुत देर लगती है'), {said: 'बहुत देर लगती है', details: {}});
+  assert.equal(calls.length, 0);
 });
 
 test('silence gives no details and no made-up words', async (t) => {
@@ -152,7 +163,7 @@ const says = (text: object) => json({choices: [{message: {content: JSON.stringif
 
 test('the model writes the quote without ever getting a number of hers', async (t) => {
   const {calls, post} = await start(t, KEY, () => says(written), quoteRoute);
-  const body = JSON.stringify({product, buyer: 'canteen', pricePerKg: 18765, kgPerWeek: 23456});
+  const body = JSON.stringify({product, buyer: 'canteen', price: 18765, perWeek: 23456});
   assert.deepEqual(await (await post(body, 'application/json')).json(), {text: written});
   assert.equal(calls.length, 1);
   assert.match(String(calls[0].body), /College canteen/);
@@ -170,7 +181,18 @@ test('a text with a number gets one more try, and is never used', async (t) => {
   assert.equal(calls.length, 4);
 });
 
-test('the quote address takes only a name of a food and a buyer that the page knows', async (t) => {
+test('the model can write a quote for each of the six makers', async (t) => {
+  for (const {note} of makers) {
+    const goods = note.details.product!;
+    const buyer = buyers.find(({paysUpTo}) => paysUpTo[goods.kind])!;
+    const text = words.quote.standard(goods);
+    const {calls, post} = await start(t, KEY, () => says({en: text.en, hi: text.hi}), quoteRoute);
+    assert.deepEqual(await (await post(JSON.stringify({product: goods, buyer: buyer.id}), 'application/json')).json(), {text: {en: text.en, hi: text.hi}}, goods.en);
+    assert.match(String(calls[0].body), new RegExp(`Product: ${goods.en}`));
+  }
+});
+
+test('the quote address takes only a name of a product and a buyer that the page knows', async (t) => {
   const {calls, post} = await start(t, KEY, () => says(written), quoteRoute);
   const status = async (body: unknown, type = 'application/json') => (await post(JSON.stringify(body), type)).status;
   assert.equal(await status({product, buyer: 'bank'}), 400);

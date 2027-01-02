@@ -88,10 +88,10 @@ await Promise.all(
         const {details} = heard;
         const isProductRight = product ? details.product?.en.toLowerCase().includes(product) : !details.product;
         const kind = product && typeof note === 'string' ? KIND_OF[product] : details.product?.kind;
-        const isRight = isProductRight && details.product?.kind === kind && details.kgPerWeek === kg && details.pricePerKg === price &&
-          heard.perKg === perKg;
+        const isRight = isProductRight && details.product?.kind === kind && details.perWeek === kg && details.price === price &&
+          heard.amount === perKg;
         if (isRight) right += 1;
-        else console.log(`WRONG ${name}\n      got ${JSON.stringify({...details, perKg: heard.perKg})}`);
+        else console.log(`WRONG ${name}\n      got ${JSON.stringify({...details, perKg: heard.amount})}`);
       } catch (problem) {
         console.log(`FAIL  ${name}\n      ${String(problem)}`);
       }

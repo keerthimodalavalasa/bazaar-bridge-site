@@ -1,13 +1,14 @@
 // The model's words are used only if they have no number, no claim and both blanks.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {sampleCosts, sampleDetails} from '../src/data/story.ts';
+import {makers} from '../src/data/makers.ts';
 import {words} from '../src/data/words.ts';
 import {findSale, makeDeal} from '../src/logic/deal.ts';
-import {KINDS} from '../src/logic/note.ts';
+import {KINDS, type Product} from '../src/logic/note.ts';
 import {neat, problemWith} from '../src/logic/quote.ts';
 
-const {product} = sampleDetails;
+const product: Product = {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle'};
+const costs = {make: 100, minutes: 40, rate: 60, deliver: 10};
 const good = {
   en: 'Hello, I make mango pickle at home and can give you {quantity} at {price}. It goes well with a lunch thali. Does this suit you?',
   hi: 'नमस्ते, मैं घर पर आम का अचार बनाती हूँ और आपको {quantity}, {price} के दाम पर दे सकती हूँ। यह थाली के साथ अच्छा लगता है। क्या यह आपके लिए ठीक रहेगा?',
@@ -75,17 +76,17 @@ test('her own name for the food may have any word in it', () => {
 });
 
 test('the page puts her own numbers in the blanks', () => {
-  const deal = makeDeal(findSale({...sampleDetails, kgPerWeek: 50, pricePerKg: 180}, 'canteen'), sampleCosts);
+  const deal = makeDeal(findSale({product, perWeek: 50, price: 180}, 'canteen'), costs);
   const {en, hi} = words.quote.message(deal, good);
   assert.match(en, /give you 20 kg a week at ₹180 per kg\./); // the canteen needs 20 of her 50 kilos
   assert.match(hi, /हफ़्ते में 20 किलो, ₹180 प्रति किलो के दाम पर/);
   assert.deepEqual([...en.matchAll(/\d+/g)].map(String), ['20', '180']);
 });
 
-test('our fixed wording keeps the same rules', () => {
-  for (const kind of KINDS) {
-    const text = words.quote.standard({...product, kind});
-    assert.equal(problemWith(text, product), undefined);
+test('our fixed wording keeps the same rules, also for the six makers', () => {
+  for (const goods of [...KINDS.map((kind) => ({...product, kind})), ...makers.map(({note}) => note.details.product!)]) {
+    const text = words.quote.standard(goods);
+    assert.equal(problemWith(text, goods), undefined);
     assert.equal(text.isStandard, true);
   }
 });

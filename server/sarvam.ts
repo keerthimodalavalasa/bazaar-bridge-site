@@ -207,6 +207,6 @@ export async function understand(note: Blob | string, options: Options): Promise
   const {asked} = options;
   const short = shortHeard(said, asked);
   if (short) return short;
-  if (isMoney(asked)) return {said, details: {}, perKg: checkAmount(await readAmount(said, asked, options), said, asked)};
+  if (isMoney(asked)) return {said, details: {}, amount: checkAmount(await readAmount(said, asked, options), said, asked)};
   return {said, details: checkReading(await readNote(said, options), said)};
 }

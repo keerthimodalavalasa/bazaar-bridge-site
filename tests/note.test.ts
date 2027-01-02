@@ -16,18 +16,18 @@ const NOTE = 'मैं आम का अचार बनाती हूँ, �
 const product = {hi: 'आम का अचार', en: 'Mango pickle', kind: 'mango_pickle' as const};
 
 test('a full note gives all three details', () => {
-  assert.deepEqual(checkReading(reading({}), NOTE), {product, kgPerWeek: 20, pricePerKg: 180});
+  assert.deepEqual(checkReading(reading({}), NOTE), {product, perWeek: 20, price: 180});
 });
 
 test('a number the AI made up never gets through', () => {
-  assert.deepEqual(checkReading(reading({price_rupees: 185}), NOTE), {product, kgPerWeek: 20});
-  assert.deepEqual(checkReading(reading({quantity: 25}), NOTE), {product, pricePerKg: 180});
+  assert.deepEqual(checkReading(reading({price_rupees: 185}), NOTE), {product, perWeek: 20});
+  assert.deepEqual(checkReading(reading({quantity: 25}), NOTE), {product, price: 180});
 });
 
 test('one number is not used for two details, unless she said it twice', () => {
   const said = 'आम का अचार, हफ़्ते में 20 किलो';
-  assert.deepEqual(checkReading(reading({price_rupees: 20}), said), {product, kgPerWeek: 20});
-  assert.equal(checkReading(reading({price_rupees: 20}), `${said}, 20 रुपये`).pricePerKg, 20);
+  assert.deepEqual(checkReading(reading({price_rupees: 20}), said), {product, perWeek: 20});
+  assert.equal(checkReading(reading({price_rupees: 20}), `${said}, 20 रुपये`).price, 20);
 });
 
 test('a product she did not name is left out', () => {
@@ -37,7 +37,7 @@ test('a product she did not name is left out', () => {
 });
 
 test('Hindi digits, commas, no spaces and full stops are read correctly', () => {
-  const price = (rupees: number, said: string) => checkReading(reading({price_rupees: rupees}), said).pricePerKg;
+  const price = (rupees: number, said: string) => checkReading(reading({price_rupees: rupees}), said).price;
   assert.equal(price(180, 'आम का अचार १८० रुपये'), 180);
   assert.equal(price(1200, 'आम का अचार Rs.1,200'), 1200);
   assert.equal(price(180, 'आम का अचार दाम 180।'), 180);
@@ -48,22 +48,22 @@ test('Hindi digits, commas, no spaces and full stops are read correctly', () => 
 
 test('a price for a smaller weight becomes the price for one kilo, only if she said that weight', () => {
   const quarter = reading({price_rupees: 50, price_for: '250g'});
-  assert.equal(checkReading(quarter, 'आम का अचार, पाव किलो 50 रुपये').pricePerKg, 200);
-  assert.equal(checkReading(quarter, 'आम का अचार, 50 रुपये').pricePerKg, undefined);
-  assert.equal(checkReading(reading({price_rupees: 90, price_for: '500g'}), 'आम का अचार 500 ग्राम 90').pricePerKg, 180);
+  assert.equal(checkReading(quarter, 'आम का अचार, पाव किलो 50 रुपये').price, 200);
+  assert.equal(checkReading(quarter, 'आम का अचार, 50 रुपये').price, undefined);
+  assert.equal(checkReading(reading({price_rupees: 90, price_for: '500g'}), 'आम का अचार 500 ग्राम 90').price, 180);
 });
 
 test('packets, days and months are asked again, not guessed', () => {
-  assert.equal(checkReading(reading({price_for: 'packet_or_lot'}), NOTE).pricePerKg, undefined);
-  assert.equal(checkReading(reading({quantity_unit: 'other'}), NOTE).kgPerWeek, undefined);
-  assert.equal(checkReading(reading({quantity_period: 'month'}), NOTE).kgPerWeek, undefined);
+  assert.equal(checkReading(reading({price_for: 'packet_or_lot'}), NOTE).price, undefined);
+  assert.equal(checkReading(reading({quantity_unit: 'other'}), NOTE).perWeek, undefined);
+  assert.equal(checkReading(reading({quantity_period: 'month'}), NOTE).perWeek, undefined);
 });
 
 test('a one-number answer needs no AI', () => {
-  assert.deepEqual(shortAnswer('180।', 'price'), {pricePerKg: 180});
-  assert.deepEqual(shortAnswer('₹450।', 'price'), {pricePerKg: 450});
-  assert.deepEqual(shortAnswer('180 रुपये किलो', 'price'), {pricePerKg: 180});
-  assert.deepEqual(shortAnswer('हफ़्ते में 3.5 किलो।', 'quantity'), {kgPerWeek: 3.5});
+  assert.deepEqual(shortAnswer('180।', 'price'), {price: 180});
+  assert.deepEqual(shortAnswer('₹450।', 'price'), {price: 450});
+  assert.deepEqual(shortAnswer('180 रुपये किलो', 'price'), {price: 180});
+  assert.deepEqual(shortAnswer('हफ़्ते में 3.5 किलो।', 'quantity'), {perWeek: 3.5});
 });
 
 test('an answer with anything else in it is not a short answer', () => {
@@ -79,8 +79,8 @@ test('an answer with anything else in it is not a short answer', () => {
 test('the page asks for one missing detail at a time', () => {
   assert.equal(nextQuestion({}), 'product');
   assert.equal(nextQuestion({product}), 'quantity');
-  assert.equal(nextQuestion({product, kgPerWeek: 20}), 'price');
-  assert.equal(nextQuestion({product, kgPerWeek: 20, pricePerKg: 180}), undefined);
+  assert.equal(nextQuestion({product, perWeek: 20}), 'price');
+  assert.equal(nextQuestion({product, perWeek: 20, price: 180}), undefined);
 });
 
 test('plain code knows the common foods, and the AI only helps with the rest', () => {

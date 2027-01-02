@@ -1,52 +1,44 @@
-/* The demo: one step fills the page, and the microphone is always at the bottom, in the dark green dock */
+/* The demo: one step fills the page on her colour, and the microphone is always at the bottom, in the white dock */
 .bb-page {
-  /* How far the round top of the dock rises */
-  --curve: 30px;
-  --color-text-primary: var(--bb-deep);
-  --color-text-secondary: var(--bb-deep);
+  --color-text-secondary: #2b2b2b;
   --text-supporting-size: 16px;
   --text-supporting-leading: 1.35;
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   block-size: 100dvh;
-  color: var(--bb-deep);
-  background: var(--bb-leaf);
+  background: var(--bb-ground);
 }
 
 .bb-page :is(p, dl, dd, ul) {
   margin: 0;
 }
 
-.bb-page > * > * {
+.bb-page :is(.bb-step, .bb-dock) > * {
   inline-size: min(100%, 480px);
   margin-inline: auto;
-}
-
-.bb-page .bb-light {
-  --color-text-primary: var(--bb-deep);
-  --color-text-secondary: var(--bb-soft);
 }
 
 .bb-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  inline-size: min(100%, 520px);
-  margin-inline: auto;
-  padding-inline: 20px;
-}
-
-.bb-page > .bb-top > * {
-  inline-size: auto;
-  margin: 0;
+  padding-inline: 16px 20px;
 }
 
 .bb-top a {
   display: inline-flex;
   align-items: center;
-  min-block-size: 48px;
+  gap: 4px;
+  min-block-size: 52px;
+  padding-inline-end: 12px;
+  color: var(--bb-ink);
   font-weight: 600;
-  text-underline-offset: 5px;
+}
+
+.bb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* ---------- The step ---------- */
@@ -56,236 +48,175 @@
   gap: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 20px calc(var(--curve) + 16px);
-  scrollbar-color: var(--bb-deep) transparent;
+  padding: 4px 16px 20px;
   scrollbar-width: thin;
+  scrollbar-color: var(--bb-ink) transparent;
 }
 
 /* A short step stands in the middle. A tall one starts at the top. */
 .bb-moment {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   margin-block: auto;
 }
 
 /* Only the reason why her note didn't work */
-.bb-card:has(+ .bb-moment[hidden]) {
+.bb-panel:has(+ .bb-moment[hidden]) {
   margin-block: auto;
 }
 
-.bb-moment p {
-  text-wrap: pretty;
-}
-
+/* A screen reader goes on from here. It is not a button, so it has no ring. */
 .bb-moment:focus {
   outline: none;
 }
 
-.bb-moment:focus-visible {
-  outline: 3px solid var(--bb-deep);
-  outline-offset: 6px;
-  border-radius: 12px;
-}
-
-.bb-moment > :is(.bb-ask, .bb-note),
-.bb-moment > div:not([class]) {
-  text-align: center;
-  text-wrap: balance;
-}
-
 .bb-ask h1 {
   color: inherit;
-  line-height: 1.24;
+  font-size: clamp(26px, min(7.4vw, 4.4svh), 38px);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
 }
 
-.bb-ask-short h1 {
-  font-size: min(11.4vw, 7.4svh, 60px);
+.bb-note,
+.bb-moment p {
+  text-wrap: pretty;
 }
 
-.bb-ask-long h1 {
-  font-size: clamp(25px, min(7.6vw, 4.6svh), 40px);
+.bb-big {
+  justify-self: center;
+  inline-size: min(72vw, 320px, 36svh);
+  block-size: auto;
+}
+/* The last step has more to say */
+@media (max-width: 919px) {
+  .bb-big-end {
+    inline-size: min(48vw, 320px, 21svh);
+  }
 }
 
-.bb-ask-title h1 {
-  font-size: clamp(22px, min(6.2vw, 3.6svh), 30px);
-}
-
-.bb-card,
-.bb-page .bb-paper {
-  border-radius: 24px;
-}
-
-.bb-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
-}
-
-.bb-page .bb-paper {
-  border-radius: 12px;
-}
-
-.bb-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.bb-padded {
-  padding: 14px 20px;
-}
-
-/* Rows with a thin gap, so the green ground is the line between them */
-.bb-rows,
-.bb-rows > dl {
+.bb-sides {
   display: grid;
-  gap: 2px;
-  background: none;
+  gap: 14px;
 }
 
-.bb-rows {
-  overflow: clip;
-  border-radius: 24px;
+.bb-sides > div:first-child {
+  display: grid;
+  gap: 8px;
 }
 
-.bb-rows > :not(dl),
-.bb-sum {
-  background-color: var(--bb-white);
+/* Red is only for a loss */
+.bb-verdict {
+  display: grid;
+  gap: 4px;
 }
 
-.bb-sum {
+.bb-verdict[data-status='loss'] .bb-ask {
+  color: var(--bb-loss);
+}
+
+/* ---------- Rows with a number that she can change ---------- */
+.bb-panel:has(> .bb-stepper) {
+  padding: 4px 20px;
+}
+
+.bb-panel {
+  --color-text-secondary: var(--bb-soft);
+}
+
+.bb-stepper {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: min(7px, 1svh) 20px;
-  text-align: start;
+  min-block-size: 72px;
+  padding-block: 10px;
 }
 
-.bb-strong {
-  padding-block: min(10px, 1.3svh);
+.bb-stepper + .bb-stepper {
+  border-block-start: 1.5px solid var(--bb-line);
 }
 
-.bb-sum dd {
-  font-stretch: 86%;
-}
-
-/* What it means for her. Red is only for a loss. */
-.bb-rows > .bb-result {
+.bb-stepper > :last-child:not(img) {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 14px;
-  padding: min(14px, 1.8svh) 20px;
+  gap: 8px;
 }
 
-.bb-rows > .bb-result[data-status='safe'],
-.bb-rows > .bb-result[data-status='loss'] {
-  --color-text-primary: var(--bb-white);
-  --color-text-secondary: var(--bb-white);
-  color: var(--bb-white);
-  background-color: var(--bb-deep);
-}
-
-.bb-rows > .bb-result[data-status='loss'] {
-  background-color: var(--bb-loss);
-}
-
-.bb-result > .astryx-icon {
-  flex-shrink: 0;
-  inline-size: 36px;
-  block-size: 36px;
-}
-
-.bb-result > .astryx-icon svg {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-/* The price never breaks in the middle */
-.bb-offer > :first-child {
-  flex-shrink: 0;
-  font-stretch: 86%;
+.bb-stepper strong {
+  min-inline-size: 62px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   white-space: nowrap;
 }
 
-.bb-offer > .astryx-icon {
-  order: -1;
+.bb-stepper.bb-total strong {
+  font-size: 34px;
+  text-align: end;
 }
 
-/* The jar stands behind the rows */
-.bb-jar-behind {
-  display: block;
-  inline-size: min(148px, 15svh);
-  block-size: auto;
-  margin: 0 auto -8px;
+.bb-stepper .astryx-button {
+  inline-size: 48px;
+  min-block-size: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: #efefef;
+  box-shadow: none;
 }
 
-.bb-product {
-  display: grid;
-  grid-template-columns: 104px 1fr;
-  gap: 16px;
-  text-align: start;
-}
-
-/* The place for her own photo. It stays empty in the demo. */
-.bb-photo {
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  border: 2px dashed var(--bb-soft);
-  border-radius: 12px;
-  text-align: center;
-}
-
+/* ---------- Buyers ---------- */
 .bb-buyers {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 10px;
-  background: none;
 }
 
-.bb-buyers .astryx-card,
 .bb-buyers .astryx-clickable-card {
   border: 0;
   border-radius: 24px;
-  transition: transform var(--bb-press) var(--bb-ease-out);
+  background: var(--bb-white);
+  transition:
+    transform var(--bb-press) var(--bb-ease-out),
+    box-shadow var(--bb-hover) ease;
 }
 
 .bb-buyers .astryx-clickable-card:active {
   transform: scale(0.98);
 }
 
-/* With very large text the price moves under the name */
+@media (hover: hover) and (pointer: fine) {
+  .bb-buyers .astryx-clickable-card:hover {
+    box-shadow: 0 0 0 3px var(--bb-ink);
+  }
+}
+
+/* With very large text the money moves under the name */
 .bb-buyer {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: 4px 12px;
   text-align: start;
 }
 
-/* A long name takes two lines, so the price stays beside it */
 .bb-buyer > :first-child {
-  flex: 1 1 7.5rem;
+  flex: 1 1 9rem;
 }
 
-.bb-wide {
-  flex-basis: 100%;
-}
-
-.bb-pays {
+.bb-earns {
   text-align: end;
 }
 
-/* One bar. Each part is as wide as its kilos, but a small part still has room for its words. */
+/* One bar. Each part is as wide as what she makes, but a small part still has room for its words. */
 .bb-split {
   display: flex;
-  gap: 2px;
+  gap: 3px;
   padding: 0;
   list-style: none;
-  text-align: start;
 }
 
 .bb-split > li {
@@ -296,38 +227,42 @@
 .bb-part {
   margin-block-end: 4px;
   padding-block: 10px;
-  background: var(--color-background-muted);
+  border-radius: 8px;
+  background: #e6e6e6;
   text-align: center;
-  white-space: nowrap;
 }
 
 .bb-split > li:first-child .bb-part {
-  --color-text-primary: var(--bb-white);
-  border-start-start-radius: 12px;
-  border-end-start-radius: 12px;
-  background: var(--bb-deep);
+  background: var(--bb-ground);
+  box-shadow: inset 0 0 0 2px var(--bb-ink);
 }
 
-.bb-split > li:last-child .bb-part {
-  border-start-end-radius: 12px;
-  border-end-end-radius: 12px;
+/* ---------- A sample maker's note ---------- */
+.bb-sample {
+  display: grid;
+  gap: 18px;
+}
+
+.bb-said {
+  font-size: clamp(25px, 7vw, 34px);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
 }
 
 /* ---------- The dock ---------- */
 .bb-dock {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-block-start: calc(-1 * var(--curve));
-  padding: 26px 16px max(16px, env(safe-area-inset-bottom));
-  border-radius: 50% 50% 0 0 / var(--curve) var(--curve) 0 0;
+  padding: 16px 16px max(14px, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--bb-white);
 }
 
 .bb-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .bb-buttons:empty {
@@ -337,33 +272,22 @@
 /* Two short buttons share a line. Long ones get a line each. */
 .bb-buttons > .astryx-button {
   flex: 1 1 auto;
-  min-block-size: 64px;
-  padding-inline: 16px;
+  min-block-size: 60px;
+  padding-inline: 14px;
 }
 
 .bb-action {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 21px;
-  line-height: 1.2;
+  font-size: 19px;
+  line-height: 1.25;
 }
 
 .bb-action small {
   color: inherit;
-  font-size: 16px;
-  font-weight: 450;
-}
-
-.bb-dark .astryx-button[data-variant='secondary'] {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 2px currentcolor;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .bb-dark .astryx-button:is([data-variant='secondary'], [data-variant='ghost']):hover {
-    background-color: var(--bb-green);
-  }
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 /* The microphone is always in the centre */
@@ -390,20 +314,20 @@
 }
 
 .bb-row .bb-action {
-  font-size: 17px;
+  font-size: 16px;
 }
 
-.bb-time {
+.bb-row .bb-time {
   align-items: center;
   gap: 10px;
 }
 
 .bb-hint {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
   /* It keeps its height, so the microphone doesn't move when the words change */
-  min-block-size: 102px;
+  min-block-size: 104px;
   text-align: center;
 }
 
@@ -416,8 +340,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 10px;
-  padding: 12px 16px 16px;
-  border-radius: 24px;
   text-align: start;
 }
 
@@ -427,17 +349,13 @@
 }
 
 .bb-type :has(> input:focus-visible) {
-  outline: 3px solid var(--bb-focus);
+  outline: 3px solid var(--bb-ink);
   outline-offset: -1px;
 }
 
 .bb-type .astryx-button {
   min-block-size: 48px;
   padding-inline: 16px;
-}
-
-.bb-type .bb-action {
-  font-size: 17px;
 }
 
 /* ---------- The bars that follow her voice ---------- */
@@ -447,7 +365,6 @@
   align-items: center;
   gap: 5px;
   block-size: 56px;
-  margin-block-start: 10px;
 }
 
 .bb-bars > span {
@@ -455,13 +372,12 @@
   block-size: 100%;
   border-radius: 3px;
   background: currentcolor;
-  transform: scaleY(calc(0.12 + 0.88 * var(--level, 0)));
+  transform: scaleY(calc(0.14 + 0.86 * var(--level, 0)));
 }
 
 .bb-row .bb-bars {
   gap: 3px;
   block-size: 32px;
-  margin: 0;
 }
 
 .bb-row .bb-bars > span {
@@ -472,22 +388,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bb-bars > span {
     transform: scaleY(0.5);
-    opacity: calc(0.2 + 0.8 * var(--level, 0));
-  }
-}
-
-/* Narrow phones */
-@media (max-width: 375px) {
-  .bb-buttons {
-    gap: 8px;
-  }
-
-  .bb-buttons > .astryx-button {
-    padding-inline: 10px;
-  }
-
-  .bb-buttons .bb-action {
-    font-size: 19px;
+    opacity: calc(0.3 + 0.7 * var(--level, 0));
   }
 }
 
@@ -498,16 +399,26 @@
   }
 }
 
-@media (max-width: 340px) {
-  .bb-hint {
-    min-block-size: 146px;
+/* A wide screen has room for the sum beside its meaning */
+@media (min-width: 920px) {
+  .bb-step > .bb-moment:has(> .bb-sides) {
+    inline-size: min(100%, 980px);
   }
-}
 
-/* Too short for the whole sum: what it means for her comes first, so she sees it without scrolling */
-@media (max-height: 760px) {
-  .bb-rows > .bb-result {
-    order: -1;
+  .bb-sides {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px 48px;
+    align-items: start;
+  }
+
+  .bb-sides > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .bb-page .bb-dock {
+    justify-self: center;
+    inline-size: min(100%, 560px);
+    padding-inline: 40px;
   }
 }
 
@@ -515,14 +426,14 @@
 @media (max-height: 700px) {
   .bb-dock {
     gap: 8px;
-    padding-block-start: 20px;
+    padding-block-start: 12px;
   }
 
   .bb-moment {
-    gap: 10px;
+    gap: 12px;
   }
 
   .bb-buttons > .astryx-button {
-    min-block-size: 56px;
+    min-block-size: 54px;
   }
 }

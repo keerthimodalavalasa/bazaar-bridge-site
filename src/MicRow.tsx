@@ -49,7 +49,7 @@ export function MicNote({voice}: {voice: VoiceNote}) {
 /** She spoke, but it isn't clear which button she means */
 export function Unsure({line, said}: {line: Line; said: string}) {
   return (
-    <div className="bb-card bb-light bb-enter" role="status">
+    <div className="bb-panel bb-padded bb-lines bb-enter" role="status">
       <Words line={line} size="lg" weight="semibold" />
       {said && <Note line={words.listening.heard(said)} />}
     </div>
@@ -65,11 +65,11 @@ export function stuckLine({problem, isNote}: VoiceNote, needsNumber: boolean): L
 }
 
 /** It says what is wrong. Only a whole note can go on with the sample, and only when she taps it. */
-export function Stuck({voice, line, onSample}: {voice: VoiceNote; line: Line; onSample?: () => void}) {
+export function Stuck({voice, line, sample, onSample}: {voice: VoiceNote; line: Line; sample: Line; onSample?: () => void}) {
   return (
-    <div className="bb-card bb-light bb-enter" role="status">
+    <div className="bb-panel bb-padded bb-lines bb-enter" role="status">
       <Words line={line} size="lg" weight="semibold" />
-      {voice.isNote && onSample && <Action line={words.listening.useSample} variant="primary" onClick={onSample} />}
+      {voice.isNote && onSample && <Action line={sample} variant="primary" onClick={onSample} />}
     </div>
   );
 }

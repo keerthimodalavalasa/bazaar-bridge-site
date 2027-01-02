@@ -1,7 +1,5 @@
 // Sends her note to our own server route, which asks Sarvam AI what she said. The key is only on the server.
 // If that fails the page says so and offers the sample. It never uses the sample by itself.
-import {sampleDetails} from '../data/story';
-import {words} from '../data/words';
 import {shortHeard, type Asked} from '../logic/amount';
 import type {Heard} from '../logic/note';
 
@@ -31,5 +29,3 @@ export async function understand(note: Blob | string, asked: Asked | undefined, 
   if (!answer.ok) throw new Error(`The voice service answered ${answer.status}`);
   return (await answer.json()) as Heard;
 }
-
-export const sampleNote: Heard = {isSample: true, said: words.landing.voiceNote.hi, details: sampleDetails};

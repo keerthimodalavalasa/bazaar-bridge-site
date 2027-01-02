@@ -2,12 +2,12 @@
 // On this computer they run inside the Vite server (server/vite.ts), and online in api/ on Vercel or in netlify/functions/api.mts.
 //   GET  /api/note   says if the AI service is connected
 //   POST /api/note   takes a recorded clip or typed text, and gives back her words and the details in them
-//   POST /api/quote  takes the food and the buyer, and gives back the words of a quote, without any number
+//   POST /api/quote  takes the product and the buyer, and gives back the words of a quote, without any number
 //   POST /api/speak  takes a Hindi line, and gives back the sound of it
 import {buyers} from '../src/data/story.ts';
 import {words} from '../src/data/words.ts';
 import {ASKED} from '../src/logic/amount.ts';
-import {isFoodName, KINDS, type Product} from '../src/logic/note.ts';
+import {GOODS, isFoodName, KINDS, type Product} from '../src/logic/note.ts';
 import {writeQuote, type QuoteRequest} from './quote.ts';
 import {say, ServiceError, understand, type Options} from './sarvam.ts';
 
@@ -79,12 +79,12 @@ export const noteRoute = routeFor('Voice note', async (request, options) => {
   return understand(isText ? body.toString('utf8') : new Blob([body], {type}), {...options, asked});
 });
 
-/** Only a name of a food and a buyer that the page knows can go to the model */
+/** Only a name of a product and a buyer that the page knows can go to the model */
 function quoteRequest(body: string): QuoteRequest {
   try {
     const {product, buyer} = JSON.parse(body) as {product: Product; buyer: string};
     const known = buyers.find(({id}) => id === buyer);
-    if (known && KINDS.includes(product.kind) && isFoodName(product)) return {product, buyer: words.buyers.name(known).en};
+    if (known && [...KINDS, ...GOODS].includes(product.kind) && isFoodName(product)) return {product, buyer: words.buyers.name(known).en};
   } catch {
     // Not JSON, or not the right parts
   }

@@ -1,81 +1,101 @@
-import {useEffect, useReducer, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useReducer, useRef, useState} from 'react';
 import {Link} from '@astryxdesign/core/Link';
-import {Text} from '@astryxdesign/core/Text';
 import {findCommand, type Command} from './commands';
+import {makerOf, makers, type Maker} from './data/makers';
 import {words, type Line} from './data/words';
+import {endOf} from './ending';
 import {dealAt, firstFlow, flowReducer, isMessage, mainEvent, saleAt, type FlowEvent, type Moment} from './flow';
 import {Listen} from './Listen';
 import {nextQuestion} from './logic/note';
 import {MicNote, MicRow, Stuck, stuckLine, Unsure} from './MicRow';
 import {MomentButtons, MomentView} from './Moments';
+import {OWN_GROUND} from './pictures';
 import {writeQuote} from './services/quote';
 import {speak, stop as stopSpeaking} from './services/speak';
-import {isConnected, sampleNote} from './services/voice';
+import {isConnected} from './services/voice';
+import {setGround} from './ground';
 import {SoundBars} from './SoundBars';
 import {TypeNote} from './TypeNote';
 import {useVoiceNote} from './useVoiceNote';
 import {Action, Note, Words} from './Words';
 import './styles/app.css';
 
-function spokenLine(moment: Moment): Line | undefined {
+/** Long enough for a few taps in a row. Then the line with the new number is read once. */
+const CHANGED_MS = 800;
+
+function spokenLine(moment: Moment, before?: Moment): Line | undefined {
   const {step, note, asked, costs, isUnclear, quoteText} = moment;
   const sale = saleAt(moment);
   const deal = dealAt(moment);
   switch (step) {
     case 'start':
-    case 'card':
-    case 'done':
-      return words[step].say;
+      return words.start.say;
     case 'readback':
       return sale && words.readback.say(sale.details);
     case 'unclear':
       return words.questions[nextQuestion(note?.details ?? {}) ?? 'product'];
     case 'buyers':
-      return sale && (sale.matches.length > 0 ? words.buyers.say(sale.matches) : words.buyers.none(sale, deal?.check));
+      return sale && sale.matches.length > 0 ? words.buyers.say(sale.matches) : undefined;
     case 'ask':
-      return asked && words.ask.say(asked, isUnclear, costs);
+      return asked && note?.details.product && words.ask.say(asked, note.details.product, isUnclear, costs);
     case 'costs':
-      return deal && words.costs.say(deal.costs);
+      return deal && words.costs.say(deal.details.product, deal.costs, deal.check);
     case 'cost':
       return deal && words.cost.say(deal);
     case 'quote':
       return deal && quoteText && words.quote.say(words.quote.message(deal, quoteText));
     case 'group': {
       if (!deal?.group) return;
-      const [wants, why] = [words.group.wants(deal.group), words.group.why(deal.group)];
-      return {hi: `${wants.hi}। ${why.hi}`, en: `${wants.en}. ${why.en}`};
+      const {product} = deal.details;
+      const [wants, why, share] = [words.group.wants(product, deal.group), words.group.why(product, deal.group), words.group.share(product, deal.group)];
+      return {hi: `${wants.hi} ${why.hi} ${share.hi}।`, en: `${wants.en} ${why.en} ${share.en}.`};
     }
     case 'counter':
-      return deal?.counter && words.counter.say(deal.counter);
+      return deal?.counter && words.counter.say(deal.details.product, deal.counter);
+    case 'done': {
+      const end = endOf(moment, before);
+      return words.done.say(end.line, end.deal);
+    }
   }
 }
 
+const Back = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14.5 5.5 8 12l6.5 6.5" />
+  </svg>
+);
+
 type Props = {
+  /** The sample maker this page was opened for. Without one it is for the visitor's own voice. */
+  maker?: Maker;
   speaksFirst: boolean;
   /** She opens the landing page from its top, and not with Back */
   onAbout: () => void;
 };
 
-export function App({speaksFirst, onAbout}: Props) {
+export function App({maker, speaksFirst, onAbout}: Props) {
   const [flow, send] = useReducer(flowReducer, firstFlow);
   const micRef = useRef<HTMLButtonElement>(null);
   const momentRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
   const now = flow.moments[flow.moments.length - 1];
-  const [isWriting, setIsWriting] = useState(false);
-  const writing = useRef<AbortController | null>(null);
-  const openQuote = async () => {
-    const deal = dealAt(now);
-    if (isWriting || !deal?.buyer) return;
-    const {signal} = (writing.current = new AbortController());
-    setIsWriting(true);
-    const text = now.quoteText ?? (await writeQuote(deal.details.product, deal.buyer.id, signal));
-    setIsWriting(false);
-    if (!signal.aborted) send({type: 'makeQuote', text});
-  };
-  // If she goes on to something else while it is written, the quote doesn't open over it
-  useEffect(() => () => writing.current?.abort(), [now]);
+  const before = flow.moments.at(-2);
+  // Her colour. What a visitor says gets a colour of its own.
+  const ground = (now.note?.isSample ? makerOf(now.note) : now.note ? undefined : maker)?.ground ?? OWN_GROUND;
+  useLayoutEffect(() => setGround(ground), [ground]);
+
+  // The AI writes the words as soon as she has chosen a buyer. If she goes back, they are not used.
+  useEffect(() => {
+    const deal = now.step === 'quote' && !now.quoteText ? dealAt(now) : undefined;
+    if (!deal?.buyer) return;
+    const writing = new AbortController();
+    void writeQuote(deal.details.product, deal.buyer.id, writing.signal).then((text) => {
+      if (!writing.signal.aborted) send({type: 'written', text});
+    });
+    return () => writing.abort();
+  }, [now]);
+
   // The message where her words weren't clear
   const [unsureAbout, setUnsureAbout] = useState<{moment: Moment; said: string; line: Line}>();
   const askAgain = (said: string, isOffline: boolean) => {
@@ -92,7 +112,7 @@ export function App({speaksFirst, onAbout}: Props) {
     asked,
     onNote: (note) => {
       // "No, not now" is an answer too, when the page asks about a low offer
-      const command = now.asked && note.perKg === undefined ? findCommand(now, note.said) : undefined;
+      const command = now.asked && note.amount === undefined ? findCommand(now, note.said) : undefined;
       if (command) follow(command);
       else send({type: 'heard', note});
     },
@@ -107,7 +127,6 @@ export function App({speaksFirst, onAbout}: Props) {
   function follow(command: Command) {
     if (command.type === 'play') return play();
     if (command.type === 'listen') return startNote();
-    if (command.type === 'makeQuote') return void openQuote();
     send(command);
   }
   const isStuck = voice.phase === 'stuck';
@@ -133,19 +152,26 @@ export function App({speaksFirst, onAbout}: Props) {
     voice.cancel(); // so the microphone doesn't hear the page
     if (line) speak(line);
   };
-  const play = () => say(spokenLine(now));
+  const play = () => say(now.step === 'sample' ? now.note && {hi: now.note.said, en: ''} : spokenLine(now, before));
 
   useEffect(() => {
     const isSilent = flow.wentBack || (now.step === 'start' && !speaksFirst);
-    const line = isSilent ? undefined : spokenLine(now);
-    if (line) speak(line);
-    return stopSpeaking;
+    const line = isSilent ? undefined : spokenLine(now, before);
+    // While she changes a number, the page waits until she is done
+    const timer = line && setTimeout(() => void speak(line), now.isChanged ? CHANGED_MS : 0);
+    return () => {
+      clearTimeout(timer);
+      stopSpeaking();
+    };
+    // The step before it can't change while she is here
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [now, flow.wentBack, speaksFirst]);
 
   // A new step starts from its top
+  const step = `${flow.moments.length}-${now.step}`;
   useEffect(() => {
     stepRef.current!.scrollTop = 0;
-  }, [now, isStuck, isUnsure]);
+  }, [step, isStuck, isUnsure]);
 
   // When the button she used goes away, the keyboard goes on from the new step or the microphone
   useEffect(() => {
@@ -154,6 +180,12 @@ export function App({speaksFirst, onAbout}: Props) {
     next?.focus({preventScroll: true});
   }, [now, flow.hasTapped, isNewNote]);
 
+  /** A tap on any button turns the microphone off first */
+  const choose = (event: FlowEvent) => {
+    voice.cancel();
+    setUnsureAbout(undefined);
+    send(event);
+  };
   /** A new voice note: the story starts again */
   const startNote = () => {
     send({type: 'listen'});
@@ -165,16 +197,9 @@ export function App({speaksFirst, onAbout}: Props) {
     send({type: 'listen'});
     void voice.sendText(text);
   };
-  const useSample = () => {
-    voice.cancel();
-    send({type: 'listen'});
-    send({type: 'heard', note: sampleNote});
-  };
-  /** A tap on any button turns the microphone off first */
-  const choose = (event: FlowEvent) => {
-    voice.cancel();
-    send(event);
-  };
+  const sampleMaker = maker ?? makers[0];
+  const hearSample = words.start.hearSample(sampleMaker);
+  const useSample = () => choose({type: 'playSample', maker: sampleMaker.id});
   const cancel = () => choose({type: 'back'});
   const tapMic = () => {
     stopSpeaking();
@@ -202,45 +227,41 @@ export function App({speaksFirst, onAbout}: Props) {
 
   // The microphone is the only thing to do here, so it says how to use it
   const showsHint = isNewNote || (now.step === 'done' && !nextEvent);
-  const step = `${flow.moments.length}-${now.step}`;
 
   return (
     <main className="bb-page">
       <div className="bb-top">
-        <Text type="supporting">{words.sampleData}</Text>
-        <Link href="#" hasUnderline onClick={onAbout}>{words.about}</Link>
+        <Link href="#" onClick={onAbout}><span className="bb-back"><Back />{words.allMakers}</span></Link>
+        <span className="bb-tag">{words.sampleData}</span>
       </div>
 
       <div className="bb-step" aria-live="polite" ref={stepRef}>
         {isUnsure && <Unsure line={unsureAbout.line} said={unsureAbout.said} />}
-        {problem && <Stuck voice={voice} line={problem} onSample={now.asked ? undefined : useSample} />}
+        {problem && <Stuck voice={voice} line={problem} sample={hearSample} onSample={now.asked ? undefined : useSample} />}
         {/* The three buyers arrive one by one, so their step doesn't fade in as a whole. When a whole note failed,
             the reason takes the place of the question. */}
         <div key={step} className={shown.step === 'buyers' ? 'bb-moment' : 'bb-moment bb-enter'} hidden={problem && isNewNote} tabIndex={-1} ref={momentRef}>
           <MomentView
             moment={shown}
-            before={flow.moments.at(-2)}
-            onChoose={shown === now ? (buyer) => choose({type: 'choose', buyer}) : undefined}
+            before={before}
+            maker={maker}
+            send={shown === now ? choose : undefined}
           />
           {isListening && voice.isNote && <SoundBars recording={voice.recording} count={17} />}
         </div>
       </div>
 
-      <div className="bb-dock bb-dark">
+      <div className="bb-dock">
         <div key={step} className="bb-buttons">
           <MomentButtons
             moment={now}
             main={nextEvent}
             send={choose}
             onSpeak={startNote}
-            onOpenQuote={() => {
-              voice.cancel();
-              void openQuote();
-            }}
-            isWriting={isWriting}
+            onMakers={onAbout}
           />
           {offersSample && (
-            <Action line={words.listening.useSample} variant={hasService === false ? 'primary' : undefined} onClick={useSample} />
+            <Action line={hearSample} variant={maker || hasService === false ? 'primary' : undefined} onClick={useSample} />
           )}
         </div>
         {canType && typesSince !== undefined && (
@@ -248,7 +269,7 @@ export function App({speaksFirst, onAbout}: Props) {
             // A new step has an empty field. After a failed try her text is still there.
             key={messages}
             isHidden={isListening}
-            isNumber={asked !== undefined && asked !== 'product'}
+            isNumber={asked !== undefined && asked !== 'product' && asked !== 'time'}
             example={asked ? undefined : words.typing.example}
             hasAutoFocus={typesSince === messages}
             onSend={typeNote}
@@ -260,7 +281,7 @@ export function App({speaksFirst, onAbout}: Props) {
           voice={voice}
           onTap={tapMic}
           onCancel={cancelSpeaking}
-          left={<Listen line={now.step === 'start' || now.step === 'quote' ? words.quote.listen : undefined} onClick={play} />}
+          left={<Listen onClick={play} />}
           right={
             now.step === 'quote' ? <Action line={words.quote.close} variant="ghost" onClick={cancel} />
             : canType && typesSince === undefined ? <Action line={words.typing.open} variant="ghost" onClick={() => setTypesSince(messages)} />

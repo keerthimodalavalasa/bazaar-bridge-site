@@ -1,17 +1,20 @@
 // One amount of money in her answer to one question: what a kilo costs her, or what a buyer offers.
 // It works like note.ts: a number that she didn't say never gets through, and then the page asks again.
+// Her time is one of these questions too. time.ts finds it.
 import {
   isIn, isNumber, KILO, MAX_KG, MAX_RUPEES, QUESTIONS, shortAnswer, SMALL, taker, tidy, WEIGHTS, wordsIn,
   type Heard, type Question,
 } from './note.ts';
+import {minutesIn} from './time.ts';
 
 /** make and deliver: her costs. offer: what the buyer wants to pay. */
 export const MONEY_QUESTIONS = ['make', 'deliver', 'offer'] as const;
 export type MoneyQuestion = (typeof MONEY_QUESTIONS)[number];
 
 /** Everything the page can ask */
-export type Asked = Question | MoneyQuestion;
-export const ASKED: readonly Asked[] = [...QUESTIONS, ...MONEY_QUESTIONS];
+export type AmountQuestion = MoneyQuestion | 'time';
+export type Asked = Question | AmountQuestion;
+export const ASKED: readonly Asked[] = [...QUESTIONS, ...MONEY_QUESTIONS, 'time'];
 export const isMoney = (asked?: Asked): asked is MoneyQuestion => MONEY_QUESTIONS.some((question) => question === asked);
 
 const KILO_WORDS = new Set(wordsIn(KILO));
@@ -52,9 +55,11 @@ export function shortAmount(said: string, asked: MoneyQuestion): number | undefi
 
 /** A short answer to any question, found without the AI */
 export function shortHeard(said: string, asked?: Asked): Heard | undefined {
+  // Plain code always answers this one. Without a clear time the page asks again.
+  if (asked === 'time') return {said, details: {}, amount: minutesIn(said)};
   if (isMoney(asked)) {
-    const perKg = shortAmount(said, asked);
-    return perKg === undefined ? undefined : {said, details: {}, perKg};
+    const amount = shortAmount(said, asked);
+    return amount === undefined ? undefined : {said, details: {}, amount};
   }
   const details = shortAnswer(said, asked);
   return details && {said, details};
