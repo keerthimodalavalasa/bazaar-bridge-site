@@ -195,6 +195,10 @@ export function App({speaksFirst, onAbout}: Props) {
   const messages = flow.moments.filter(isMessage).length;
   /** The step where she chose to type. The field stays open for the next questions. */
   const [typesSince, setTypesSince] = useState<number>();
+  // The first screen also has the sample when the service is there, for people who don't want to speak or type.
+  // If her note fails, the message about that offers it again.
+  const isFirstChoice = now.step === 'start' && typesSince === undefined;
+  const offersSample = !voice.isOn && !now.asked && (isFirstChoice || (takesNote && hasService === false));
 
   // The microphone is the only thing to do here, so it says how to use it
   const showsHint = isNewNote || (now.step === 'done' && !nextEvent);
@@ -235,8 +239,8 @@ export function App({speaksFirst, onAbout}: Props) {
             }}
             isWriting={isWriting}
           />
-          {takesNote && hasService === false && !now.asked && !voice.isOn && (
-            <Action line={words.listening.useSample} variant="primary" onClick={useSample} />
+          {offersSample && (
+            <Action line={words.listening.useSample} variant={hasService === false ? 'primary' : undefined} onClick={useSample} />
           )}
         </div>
         {canType && typesSince !== undefined && (
